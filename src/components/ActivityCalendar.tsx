@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react'
 import { addDays, startOfWeek, toISODate, today } from '../lib/date'
 import { formatKm, type Run } from '../lib/run'
+import { PROGRAM_MAP } from '../data/programs'
 import type { SessionLog } from '../types'
 
+/** Tên buổi theo chương trình hiện tại (lịch sử cũ có thể lưu tên tiếng Việt) */
+export function sessionName(l: SessionLog): string {
+  return PROGRAM_MAP[l.programId]?.days.find((d) => d.id === l.dayId)?.name ?? l.dayName
+}
+
 const WEEKS = 20
-const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-const MONTHS = ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12']
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 interface DayInfo {
   sessions: SessionLog[]
@@ -32,7 +39,7 @@ export function sessionMinutes(l: SessionLog, doneSets: number): number {
 
 export function formatMinutes(min: number): string {
   const m = Math.round(min)
-  if (m < 60) return `${m} phút`
+  if (m < 60) return `${m} min`
   return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`
 }
 
@@ -118,8 +125,8 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
     <section className="card activity">
       <div className="row between">
         <div>
-          <h2>Lịch tập</h2>
-          <p className="muted small">Ngày có tập gym hoặc chạy bộ</p>
+          <h2>Training calendar</h2>
+          <p className="muted small">Days with a gym session or a run</p>
         </div>
       </div>
 
@@ -131,7 +138,7 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
             </span>
           ))}
         </div>
-        <div className="heat" style={{ gridTemplateColumns: `repeat(${WEEKS}, 1fr)` }} role="img" aria-label={`Bảng ${WEEKS} tuần gần nhất`}>
+        <div className="heat" style={{ gridTemplateColumns: `repeat(${WEEKS}, 1fr)` }} role="img" aria-label={`Last ${WEEKS} weeks`}>
           {Array.from({ length: WEEKS * 7 }, (_, i) => {
             const w = Math.floor(i / 7)
             const dIdx = i % 7
@@ -145,7 +152,7 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
                 style={{ gridColumn: w + 1, gridRow: dIdx + 1 }}
                 disabled={future}
                 title={date}
-                aria-label={`${date}${lv ? ': có tập' : ': nghỉ'}`}
+                aria-label={`${date}${lv ? ': trained' : ': rest'}`}
                 onClick={() => {
                   setPicked(date)
                   setMonth(date.slice(0, 7))
@@ -161,13 +168,13 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
           <b className="num">
             {weekCount}/{target}
           </b>{' '}
-          buổi tuần này
+          sessions this week
         </span>
         <span className="chip-stat">
-          🔥 <b className="num">{streak}</b> tuần liên tiếp đạt
+          🔥 <b className="num">{streak}</b>-week streak
         </span>
         <span className="chip-stat">
-          <b className="num">{monthDays}</b> ngày tập trong {MONTHS[m - 1].replace('Th', 'tháng ')}
+          <b className="num">{monthDays}</b> training days in {MONTHS_LONG[m - 1]}
         </span>
       </div>
 
@@ -187,7 +194,7 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
                 key={d}
                 className={`cd ${inMonth ? '' : 'out'} ${lv ? 'active' : ''} ${d === now ? 'today' : ''} ${d === picked ? 'picked' : ''}`}
                 onClick={() => setPicked(d)}
-                aria-label={`Ngày ${Number(d.slice(8))}${lv ? ', có tập' : ''}`}
+                aria-label={`Day ${Number(d.slice(8))}${lv ? ', trained' : ''}`}
               >
                 <span className="num">{Number(d.slice(8))}</span>
                 <span className="cd-dots">
@@ -200,13 +207,13 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
         </div>
         <div className="cal-nav">
           <span className="cal-month">
-            {MONTHS[m - 1].replace('Th', 'Tháng ')} {y}
+            {MONTHS_LONG[m - 1]} {y}
           </span>
           <div className="row gap">
-            <button className="btn round small-round" onClick={() => shiftMonth(-1)} aria-label="Tháng trước">
+            <button className="btn round small-round" onClick={() => shiftMonth(-1)} aria-label="Previous month">
               ‹
             </button>
-            <button className="btn round small-round" onClick={() => shiftMonth(1)} aria-label="Tháng sau" disabled={month >= now.slice(0, 7)}>
+            <button className="btn round small-round" onClick={() => shiftMonth(1)} aria-label="Next month" disabled={month >= now.slice(0, 7)}>
               ›
             </button>
           </div>
@@ -217,15 +224,15 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
         <div className="day-detail">
           <b>
             {Number(picked.slice(8))}/{Number(picked.slice(5, 7))}/{picked.slice(0, 4)}
-            {info && dayLevel(info) > 0 && <span className="muted"> · tổng {formatMinutes(info.minutes)}</span>}
+            {info && dayLevel(info) > 0 && <span className="muted"> · {formatMinutes(info.minutes)} total</span>}
           </b>
           {!info || dayLevel(info) === 0 ? (
-            <span className="muted small">Ngày nghỉ</span>
+            <span className="muted small">Rest day</span>
           ) : (
             <ul>
               {info.sessions.map((s) => (
                 <li key={s.id}>
-                  <i className="g" /> {s.dayName} · {s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)} set ·{' '}
+                  <i className="g" /> {sessionName(s)} · {s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)} sets ·{' '}
                   {formatMinutes(sessionMinutes(s, s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)))}
                 </li>
               ))}
@@ -244,7 +251,7 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
           <i className="g" /> Gym
         </span>
         <span>
-          <i className="r" /> Chạy
+          <i className="r" /> Run
         </span>
         <span className="heat-scale">
           <i className="hc l1" /> &lt;1h <i className="hc l2" /> 1h <i className="hc l3" /> 1h30+

@@ -4,9 +4,9 @@ import { currentWeight, formatWeight } from '../lib/progression'
 import type { Update } from '../lib/store'
 import type { AppState, Program, ProgramDay } from '../types'
 
-const WEEKDAY = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật']
-const WEEKDAY_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-const GROUP_ORDER = ['Ngực', 'Lưng', 'Vai', 'Tay trước', 'Tay sau', 'Cẳng tay', 'Đùi trước', 'Đùi sau', 'Mông', 'Bắp chuối', 'Bụng']
+const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const GROUP_ORDER = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs']
 
 /** Gán buổi tập lần lượt vào các thứ đã chọn: thứ đầu tiên = buổi 1, … */
 export function weekSchedule(program: Program, trainingDays: number[]): (ProgramDay | null)[] {
@@ -51,11 +51,11 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
     <div className="stack">
       <section className="card">
         <label className="field">
-          <span className="eyebrow">Chương trình đang dùng</span>
+          <span className="eyebrow">Current program</span>
           <select id="program-select" value={state.programId} onChange={(e) => update((s) => ({ ...s, programId: e.target.value }))}>
             {PROGRAMS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} ({p.days.length} buổi)
+                {p.name} ({p.days.length} days)
               </option>
             ))}
           </select>
@@ -64,8 +64,8 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
       </section>
 
       <section className="card">
-        <h2>Lịch tuần</h2>
-        <p className="muted small">Chọn các ngày đi tập. Buổi 1 rơi vào ngày đầu tiên, buổi 2 vào ngày tiếp theo…</p>
+        <h2>Weekly schedule</h2>
+        <p className="muted small">Pick your training days. Day 1 lands on the first one, Day 2 on the next…</p>
         <div className="day-picker">
           {WEEKDAY_SHORT.map((d, i) => (
             <button key={d} className={state.trainingDays.includes(i) ? 'on' : ''} onClick={() => toggleDay(i)} aria-pressed={state.trainingDays.includes(i)}>
@@ -75,8 +75,8 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
         </div>
         {chosen !== program.days.length && (
           <p className="small warn-text">
-            Đang chọn {chosen} ngày, chương trình có {program.days.length} buổi
-            {chosen < program.days.length ? ' — sẽ có buổi không được xếp lịch.' : ' — các buổi sẽ lặp lại.'}
+            {chosen} days selected, the program has {program.days.length} sessions
+            {chosen < program.days.length ? ' — some sessions won’t be scheduled.' : ' — sessions will repeat.'}
           </p>
         )}
         <ul className="schedule">
@@ -93,7 +93,7 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
                       <span className="muted small">{day.focus}</span>
                     </>
                   ) : (
-                    <span className="muted">Nghỉ</span>
+                    <span className="muted">Rest</span>
                   )}
                 </span>
                 <span className={`check small-check ${done ? 'on' : ''}`}>{done ? '✓' : ''}</span>
@@ -114,17 +114,17 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
                 <p className="muted small">{day.focus}</p>
               </div>
               <span className="pill num">
-                {totalSets} set · ~{minutes}p
+                {totalSets} sets · ~{minutes} min
               </span>
             </div>
             <div className="table-wrap">
               <table className="table plan-table">
                 <thead>
                   <tr>
-                    <th>Bài</th>
+                    <th>Exercise</th>
                     <th>Set × rep</th>
-                    <th>Nghỉ</th>
-                    <th>Tạ</th>
+                    <th>Rest</th>
+                    <th>Weight</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -152,8 +152,8 @@ export default function PlanOverview({ state, update }: { state: AppState; updat
       })}
 
       <section className="card">
-        <h2>Số set mỗi tuần theo nhóm cơ</h2>
-        <p className="muted small">Tính theo lịch tuần ở trên. Nhóm cơ lớn thường cần khoảng 10–20 set/tuần (vạch mờ là mốc 10).</p>
+        <h2>Weekly sets per muscle</h2>
+        <p className="muted small">Based on the schedule above. Big muscle groups usually need about 10–20 sets/week (the faint line marks 10).</p>
         <ul className="volume">
           {volume.map((v) => (
             <li key={v.group}>

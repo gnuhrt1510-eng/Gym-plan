@@ -63,7 +63,7 @@ export default function RouteMap({
 
   return (
     <div className={`route-map ${className}`}>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Bản đồ đường chạy">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Route map">
         <rect width={width} height={height} className="rm-bg" />
         {tileEls.length > 0 && (
           <g className="rm-tiles">
@@ -80,17 +80,17 @@ export default function RouteMap({
         ))}
         {first && (
           <circle cx={toXY(first)[0]} cy={toXY(first)[1]} r={5} className="rm-start">
-            <title>Xuất phát</title>
+            <title>Start</title>
           </circle>
         )}
         {last && points.length > 1 && (
           <circle cx={toXY(last)[0]} cy={toXY(last)[1]} r={live ? 7 : 5} className={live ? 'rm-now' : 'rm-end'}>
-            <title>{live ? 'Vị trí hiện tại' : 'Kết thúc'}</title>
+            <title>{live ? 'Current position' : 'Finish'}</title>
           </circle>
         )}
       </svg>
       {tileEls.length > 0 && <span className="rm-attr">© OpenStreetMap</span>}
-      {points.length === 0 && <span className="rm-empty">Đang chờ tín hiệu GPS…</span>}
+      {points.length === 0 && <span className="rm-empty">Waiting for GPS signal…</span>}
     </div>
   )
 }

@@ -15,7 +15,7 @@ const POPULAR = ['com-van-phong', 'pho-bo', 'banh-mi-thit', 'com-tam', 'uc-ga', 
   (id) => DISHES.find((d) => d.id === id)!,
 )
 
-const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
 const clock = (t: number) => {
   const d = new Date(t)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -81,7 +81,7 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
         r = await estimateWithClaude(d)
       } catch (e) {
         const code = (e as { code?: string })?.code
-        if (code === 'rate_limited') setEstNote('Claude đang bận, dùng ước tính nhanh.')
+        if (code === 'rate_limited') setEstNote('Claude is busy, using the quick estimate.')
       }
       setEst(r ?? estimateLocal(d))
     } finally {
@@ -124,24 +124,24 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
   return (
     <div className="stack">
       <header className="page-head">
-        <h1 className="display">Ăn uống</h1>
+        <h1 className="display">Food</h1>
         <p className="muted">
-          Mục tiêu <b>{GOAL_LABEL[state.profile.goal]}</b>: {fmt(targets.kcal)} kcal · {targets.protein}g protein/ngày ·{' '}
+          Goal <b>{GOAL_LABEL[state.profile.goal]}</b>: {fmt(targets.kcal)} kcal · {targets.protein}g protein/day ·{' '}
           <button className="link" onClick={onOpenSettings}>
-            chỉnh
+            edit
           </button>
         </p>
       </header>
 
       <div className="date-nav">
-        <button className="btn round" onClick={() => setDate(addDays(date, -1))} aria-label="Ngày trước">
+        <button className="btn round" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">
           ‹
         </button>
         <button className="date-label" onClick={() => setDate(today())}>
-          {date === today() ? 'Hôm nay · ' : ''}
+          {date === today() ? 'Today · ' : ''}
           {formatDate(date)}
         </button>
-        <button className="btn round" onClick={() => setDate(addDays(date, 1))} aria-label="Ngày sau">
+        <button className="btn round" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">
           ›
         </button>
       </div>
@@ -150,30 +150,30 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
         <div className="kcal-wrap">
           <Ring value={eaten.kcal / targets.kcal} size={132} stroke={11}>
             <span className="ring-big num">{fmt(Math.abs(targets.kcal - eaten.kcal))}</span>
-            <span className="ring-label">{eaten.kcal > targets.kcal ? 'kcal dư' : 'kcal còn lại'}</span>
+            <span className="ring-label">{eaten.kcal > targets.kcal ? 'kcal over' : 'kcal left'}</span>
           </Ring>
           <div className="kcal-side">
-            <span className="eyebrow">Đã ăn</span>
+            <span className="eyebrow">Eaten</span>
             <span className="kcal-eaten num">
               {fmt(eaten.kcal)}
               <small> / {fmt(targets.kcal)}</small>
             </span>
             <p className="verdict-text">
               {entries.length === 0
-                ? 'Chưa ghi bữa nào'
+                ? 'Nothing logged yet'
                 : v.status === 'short'
-                  ? `Còn thiếu ${fmt(v.diff)} kcal`
+                  ? `${fmt(v.diff)} kcal to go`
                   : v.status === 'over'
-                    ? `Dư ${fmt(v.diff)} kcal`
-                    : 'Đủ calo hôm nay'}
+                    ? `${fmt(v.diff)} kcal over`
+                    : 'Calorie goal reached'}
             </p>
-            {entries.length > 0 && <span className="muted small">Đã ăn {entries.length} lần</span>}
+            {entries.length > 0 && <span className="muted small">{entries.length} meal{entries.length > 1 ? 's' : ''} logged</span>}
           </div>
         </div>
-        {entries.length > 0 && proteinLeft > 10 && <p className="small muted">Protein còn thiếu {fmt(proteinLeft)}g — nên ưu tiên món nhiều đạm.</p>}
+        {entries.length > 0 && proteinLeft > 10 && <p className="small muted">{fmt(proteinLeft)}g protein to go — pick something high in protein.</p>}
         {fillers.length > 0 && entries.length > 0 && (
           <div className="chips">
-            <span className="small muted">Ăn thêm:</span>
+            <span className="small muted">Add:</span>
             {fillers.map((d) => (
               <button key={d.id} className="chip" onClick={() => addDish(d)}>
                 + {d.name} <span className="muted">{d.kcal}</span>
@@ -183,19 +183,19 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
         )}
         <div className="macro-grid">
           <MacroBar label="Protein" value={eaten.protein} target={targets.protein} unit="g" className="m-p" />
-          <MacroBar label="Carb" value={eaten.carbs} target={targets.carbs} unit="g" className="m-c" />
+          <MacroBar label="Carbs" value={eaten.carbs} target={targets.carbs} unit="g" className="m-c" />
           <MacroBar label="Fat" value={eaten.fat} target={targets.fat} unit="g" className="m-f" />
         </div>
       </section>
 
       <section className="card">
-        <h2>Thêm bữa vừa ăn</h2>
-        <p className="muted small">Mô tả món bạn ăn, app tự tính calo. VD: “2 bát cơm với 150g thịt bò xào rau cần”, “phở bò + 2 quả trứng”.</p>
+        <h2>Log a meal</h2>
+        <p className="muted small">Describe what you ate and the app works out the calories. E.g. “2 bowls of rice with 150g stir-fried beef and celery”, “beef pho + 2 eggs”.</p>
         <textarea
           id="meal-desc"
           className="meal-desc"
           rows={3}
-          placeholder="Hôm nay ăn gì…"
+          placeholder="What did you eat…"
           value={desc}
           onChange={(e) => {
             setDesc(e.target.value)
@@ -206,7 +206,7 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
           }}
         />
         <button className="btn primary" onClick={() => void compute()} disabled={!desc.trim() || estBusy}>
-          {estBusy ? 'Đang tính…' : 'Tính calo'}
+          {estBusy ? 'Calculating…' : 'Calculate calories'}
         </button>
         {estNote && <p className="small warn-text">{estNote}</p>}
 
@@ -225,7 +225,7 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
                 </li>
               ))}
             </ul>
-            {est.unknown.length > 0 && <p className="small warn-text">Chưa nhận ra: “{est.unknown.join('”, “')}”. Tự nhập calo cho phần này ở dưới nếu cần.</p>}
+            {est.unknown.length > 0 && <p className="small warn-text">Not recognised: “{est.unknown.join('”, “')}”. Add calories for it manually below if needed.</p>}
             <div className="estimate-total">
               <span className="num">
                 <b>{fmt(estTotal.kcal)}</b> kcal
@@ -236,17 +236,17 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
             </div>
             <div className="row gap">
               <button className="btn ghost grow" onClick={() => setEst(null)}>
-                Sửa mô tả
+                Edit description
               </button>
               <button className="btn primary grow" onClick={addEstimate} disabled={est.items.length === 0}>
-                + Thêm vào nhật ký
+                + Add to log
               </button>
             </div>
-            <p className="muted small">{est.source === 'claude' ? 'Claude ước tính, sai số khoảng ±15%.' : 'Ước tính nhanh theo khẩu phần phổ biến, sai số khoảng ±20%.'}</p>
+            <p className="muted small">{est.source === 'claude' ? 'Estimated by Claude, roughly ±15%.' : 'Quick estimate from typical portions, roughly ±20%.'}</p>
           </div>
         )}
 
-        <p className="eyebrow">Hoặc thêm nhanh</p>
+        <p className="eyebrow">Or quick add</p>
         <div className="chips">
           {(frequent.length ? frequent.map((f) => ({ key: f.name, label: f.name.replace(/ \(.*\)$/, ''), kcal: f.entry.kcal, add: () => addEntry(f.entry.name, f.entry) })) : POPULAR.map((d) => ({ key: d.id, label: d.name, kcal: d.kcal, add: () => addDish(d) }))).map(
             (c) => (
@@ -259,37 +259,37 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
 
         {custom ? (
           <div className="custom-form">
-            <input id="custom-name" placeholder="Tên món" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
+            <input id="custom-name" placeholder="Food name" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
             <div className="row gap">
               <input id="custom-kcal" type="number" inputMode="numeric" placeholder="kcal" value={custom.kcal} onChange={(e) => setCustom({ ...custom, kcal: e.target.value })} />
               <input
                 id="custom-protein"
                 type="number"
                 inputMode="numeric"
-                placeholder="Protein g (nếu biết)"
+                placeholder="Protein g (optional)"
                 value={custom.protein}
                 onChange={(e) => setCustom({ ...custom, protein: e.target.value })}
               />
             </div>
             <div className="row gap">
               <button className="btn ghost grow" onClick={() => setCustom(null)}>
-                Huỷ
+                Cancel
               </button>
               <button className="btn primary grow" onClick={saveCustom} disabled={!custom.name.trim() || !Number(custom.kcal)}>
-                Thêm
+                Add
               </button>
             </div>
           </div>
         ) : (
           <button className="link small left" onClick={() => setCustom({ name: '', kcal: '', protein: '' })}>
-            Tự nhập calo
+            Enter calories manually
           </button>
         )}
       </section>
 
       <section className="card">
-        <h2>Đã ăn {date === today() ? 'hôm nay' : formatDate(date)}</h2>
-        {entries.length === 0 && <p className="muted small">Chưa có gì.</p>}
+        <h2>Eaten {date === today() ? 'today' : formatDate(date)}</h2>
+        {entries.length === 0 && <p className="muted small">Nothing yet.</p>}
         <ul className="log-list">
           {entries.map((e) => (
             <li key={e.id}>
@@ -301,15 +301,15 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
                 </span>
               </div>
               <div className="qty">
-                <button className="btn tiny" onClick={() => (e.qty <= 0.5 ? remove(e.id) : changeQty(e.id, -0.5))} aria-label="Bớt nửa phần">
+                <button className="btn tiny" onClick={() => (e.qty <= 0.5 ? remove(e.id) : changeQty(e.id, -0.5))} aria-label="Half portion less">
                   −
                 </button>
                 <span className="num">{e.qty}</span>
-                <button className="btn tiny" onClick={() => changeQty(e.id, 0.5)} aria-label="Thêm nửa phần">
+                <button className="btn tiny" onClick={() => changeQty(e.id, 0.5)} aria-label="Half portion more">
                   +
                 </button>
               </div>
-              <ConfirmButton className="btn ghost tiny" confirmLabel="Xoá" ariaLabel="Xoá món" onConfirm={() => remove(e.id)}>
+              <ConfirmButton className="btn ghost tiny" confirmLabel="Delete" ariaLabel="Delete item" onConfirm={() => remove(e.id)}>
                 ✕
               </ConfirmButton>
             </li>
@@ -320,11 +320,11 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
       <section className="card">
         <div className="row between">
           <div>
-            <h2>Thực đơn gợi ý</h2>
-            <p className="muted small">Chưa biết ăn gì? Thực đơn 4 bữa vừa đúng mục tiêu.</p>
+            <h2>Suggested meal plan</h2>
+            <p className="muted small">Not sure what to eat? A 4-meal plan that hits your targets.</p>
           </div>
           <button className="btn ghost small" onClick={() => setShowPlan((x) => !x)}>
-            {showPlan ? 'Ẩn' : 'Xem'}
+            {showPlan ? 'Hide' : 'Show'}
           </button>
         </div>
         {showPlan && (
@@ -341,16 +341,16 @@ export default function MealTab({ state, update, onOpenSettings }: { state: AppS
                 <p className="muted small">{meal.items.map((it) => `${it.food.name} ${formatAmount(it.food, it.grams)}`).join(' · ')}</p>
                 <div className="row gap">
                   <button className="btn ghost small" onClick={() => swap(meal.slot, meal.template.id)}>
-                    Đổi món
+                    Swap
                   </button>
                   <button className="btn small" onClick={() => addEntry(meal.template.name, meal.macros)}>
-                    + Ghi là đã ăn
+                    + Log as eaten
                   </button>
                 </div>
               </div>
             ))}
             <button className="btn ghost small" onClick={() => setShowShopping((x) => !x)}>
-              {showShopping ? 'Ẩn danh sách đi chợ' : 'Danh sách đi chợ 7 ngày'}
+              {showShopping ? 'Hide shopping list' : '7-day shopping list'}
             </button>
             {showShopping && (
               <ul className="ex-list">

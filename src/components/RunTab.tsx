@@ -66,8 +66,8 @@ function fmtWhen(ts: number) {
   const d = new Date(ts)
   const iso = toISODate(d)
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  if (iso === today()) return `Hôm nay, ${hm}`
-  if (iso === addDays(today(), -1)) return `Hôm qua, ${hm}`
+  if (iso === today()) return `Today, ${hm}`
+  if (iso === addDays(today(), -1)) return `Yesterday, ${hm}`
   return `${d.getDate()}/${d.getMonth() + 1}, ${hm}`
 }
 
@@ -123,7 +123,7 @@ export default function RunTab({
   const importGpx = async (file: File) => {
     const parsed = parseGpx(await file.text())
     if (!parsed) {
-      setImportMsg('File GPX không có đường chạy hợp lệ.')
+      setImportMsg('This GPX file has no valid track.')
       return
     }
     const distanceM = totalDistance(parsed.points)
@@ -148,15 +148,15 @@ export default function RunTab({
   return (
     <div className="stack">
       <header className="page-head">
-        <h1 className="display">Chạy bộ</h1>
-        <p className="muted">Ghi đường chạy bằng GPS, đo quãng đường, pace, bước chân và tạo ảnh story.</p>
+        <h1 className="display">Running</h1>
+        <p className="muted">Record your route with GPS, track distance, pace and steps, and make story images.</p>
       </header>
 
       {inFrame && (
         <section className="card frame-note">
-          <b>GPS không chạy trong khung xem này</b>
+          <b>GPS doesn’t work in this viewer</b>
           <p className="small muted">
-            Trang đang mở bên trong một khung nhúng nên trình duyệt chặn Vị trí và cảm biến bước. Mở app trực tiếp bằng trình duyệt điện thoại để ghi buổi chạy thật. Ở đây vẫn xem lịch sử, nhập GPX và tạo ảnh story được.
+            This page is embedded, so the browser blocks Location and motion sensors. Open the app directly in your phone’s browser to record runs. You can still view history, import GPX and make story images here.
           </p>
         </section>
       )}
@@ -164,32 +164,32 @@ export default function RunTab({
       <section className="run-start">
         <button className="start-orb" onClick={() => void rec.start()}>
           <IconPlay size={30} />
-          <span>Bắt đầu</span>
+          <span>Start</span>
         </button>
-        <p className="muted small center">Để màn hình sáng khi chạy. Trình duyệt sẽ hỏi quyền Vị trí và Chuyển động — chọn Cho phép.</p>
+        <p className="muted small center">Keep the screen on while running. Allow Location and Motion when your browser asks.</p>
       </section>
 
       <div className="stats">
         <div className="stat">
           <b>{weekKm.toFixed(1)}</b>
-          <span>km tuần này</span>
+          <span>km this week</span>
         </div>
         <div className="stat">
           <b>{week.length}</b>
-          <span>buổi tuần này</span>
+          <span>runs this week</span>
         </div>
         <div className="stat">
           <b>{best.length ? formatPace(Math.min(...best)) : '–'}</b>
-          <span>pace tốt nhất</span>
+          <span>best pace</span>
         </div>
       </div>
 
       <section className="stack-sm">
         <div className="row between">
-          <h2>Các buổi chạy</h2>
-          <span className="muted small num">{totalKm.toFixed(1)} km tổng</span>
+          <h2>Runs</h2>
+          <span className="muted small num">{totalKm.toFixed(1)} km total</span>
         </div>
-        {runs.length === 0 && <p className="muted small">Chưa có buổi nào. Bấm Bắt đầu khi ra đường chạy, hoặc nhập file GPX từ Strava/Garmin.</p>}
+        {runs.length === 0 && <p className="muted small">No runs yet. Tap Start when you head out, or import a GPX file from Strava/Garmin.</p>}
         {runs.map((r) => (
           <button key={r.id} className="run-item" onClick={() => setOpenId(r.id)}>
             <RouteMap points={r.points} width={120} height={90} tiles={false} className="mini" />
@@ -207,7 +207,7 @@ export default function RunTab({
           </button>
         ))}
         <label className="btn ghost small left">
-          Nhập file GPX
+          Import GPX file
           <input id="gpx-file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden onChange={(e) => e.target.files?.[0] && void importGpx(e.target.files[0])} />
         </label>
         {importMsg && <p className="small warn-text">{importMsg}</p>}
@@ -218,10 +218,10 @@ export default function RunTab({
 
 function GpsPill({ gps }: { gps: GpsState }) {
   const map = {
-    waiting: ['wait', 'Đang tìm GPS…'],
-    ok: ['ok', 'GPS tốt'],
-    weak: ['weak', 'GPS yếu'],
-    error: ['err', 'Lỗi GPS'],
+    waiting: ['wait', 'Finding GPS…'],
+    ok: ['ok', 'GPS good'],
+    weak: ['weak', 'GPS weak'],
+    error: ['err', 'GPS error'],
   } as const
   const [cls, label] = map[gps.kind]
   return (
@@ -244,7 +244,7 @@ function Recording({ rec, body, onSaved }: { rec: ReturnType<typeof useRunRecord
   return (
     <div className="stack run-live">
       <div className="row between">
-        <span className={`live-tag ${paused ? 'paused' : ''}`}>{paused ? 'Tạm dừng' : '● Đang ghi'}</span>
+        <span className={`live-tag ${paused ? 'paused' : ''}`}>{paused ? 'Paused' : '● Recording'}</span>
         <GpsPill gps={rec.gps} />
       </div>
       {rec.gps.kind === 'error' && <p className="small warn-text">{rec.gps.message}</p>}
@@ -256,11 +256,11 @@ function Recording({ rec, body, onSaved }: { rec: ReturnType<typeof useRunRecord
 
       <div className="live-grid">
         <div>
-          <span className="eyebrow">Thời gian</span>
+          <span className="eyebrow">Time</span>
           <b className="num">{formatDuration(elapsed)}</b>
         </div>
         <div>
-          <span className="eyebrow">Pace hiện tại</span>
+          <span className="eyebrow">Current pace</span>
           <b className="num">{formatPace(now)}</b>
         </div>
         <div>
@@ -268,8 +268,8 @@ function Recording({ rec, body, onSaved }: { rec: ReturnType<typeof useRunRecord
           <b className="num">{formatPace(avg)}</b>
         </div>
         <div>
-          <span className="eyebrow">Bước{d.motion ? '' : ' (ước tính)'}</span>
-          <b className="num">{steps.toLocaleString('vi-VN')}</b>
+          <span className="eyebrow">Steps{d.motion ? '' : ' (est.)'}</span>
+          <b className="num">{steps.toLocaleString('en-US')}</b>
         </div>
       </div>
 
@@ -279,7 +279,7 @@ function Recording({ rec, body, onSaved }: { rec: ReturnType<typeof useRunRecord
         {paused ? (
           <>
             <button className="ctrl resume" onClick={rec.resume}>
-              Tiếp tục
+              Resume
             </button>
             <button
               className="ctrl finish"
@@ -288,18 +288,18 @@ function Recording({ rec, body, onSaved }: { rec: ReturnType<typeof useRunRecord
                 if (run) onSaved(run)
               }}
             >
-              Kết thúc
+              Finish
             </button>
           </>
         ) : (
           <button className="ctrl pause" onClick={rec.pause}>
-            Tạm dừng
+            Pause
           </button>
         )}
       </div>
       {paused && (
-        <ConfirmButton className="btn ghost small" confirmLabel="Bấm lần nữa để bỏ buổi này" onConfirm={rec.discard}>
-          Bỏ, không lưu
+        <ConfirmButton className="btn ghost small" confirmLabel="Tap again to discard" onConfirm={rec.discard}>
+          Discard
         </ConfirmButton>
       )}
     </div>
@@ -330,7 +330,7 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
       setPhoto({ img, name: file.name })
       void makeStory('overlay', img)
     }
-    img.onerror = () => setMsg('Không đọc được ảnh này. Thử ảnh JPG hoặc PNG khác.')
+    img.onerror = () => setMsg('Couldn’t read this image. Try another JPG or PNG.')
     img.src = url
   }
 
@@ -351,12 +351,12 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
     const res = await shareOrSave(preview.blob, name)
     setMsg(
       res === 'shared'
-        ? 'Đã mở chia sẻ.'
+        ? 'Share sheet opened.'
         : res === 'saved'
-          ? 'Đã lưu ảnh. Mở Instagram → Story → chọn ảnh vừa lưu.'
+          ? 'Image saved. Open Instagram → Story → pick the saved image.'
           : res === 'cancelled'
             ? ''
-            : 'Không lưu được ở đây. Nhấn giữ ảnh xem trước để lưu.',
+            : 'Couldn’t save here. Long-press the preview to save it.',
     )
   }
 
@@ -364,17 +364,17 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
     <div className="stack">
       <div className="row between">
         <button className="btn ghost small" onClick={onBack}>
-          ‹ Danh sách
+          ‹ All runs
         </button>
         <span className="muted small">{fmtWhen(run.startedAt)}</span>
       </div>
-      <input id="run-title" className="title-input" value={run.title} onChange={(e) => onRename(e.target.value)} aria-label="Tên buổi chạy" />
+      <input id="run-title" className="title-input" value={run.title} onChange={(e) => onRename(e.target.value)} aria-label="Run name" />
 
       <RouteMap points={run.points} width={360} height={300} className="detail" />
 
       <div className="detail-grid">
         <div>
-          <span className="eyebrow">Quãng đường</span>
+          <span className="eyebrow">Distance</span>
           <b className="num">
             {formatKm(run.distanceM)} <small>km</small>
           </b>
@@ -386,12 +386,12 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
           </b>
         </div>
         <div>
-          <span className="eyebrow">Thời gian</span>
+          <span className="eyebrow">Time</span>
           <b className="num">{formatDuration(run.durationMs)}</b>
         </div>
         <div>
-          <span className="eyebrow">Bước{run.stepsEstimated ? ' (ước tính)' : ''}</span>
-          <b className="num">{run.steps.toLocaleString('vi-VN')}</b>
+          <span className="eyebrow">Steps{run.stepsEstimated ? ' (est.)' : ''}</span>
+          <b className="num">{run.steps.toLocaleString('en-US')}</b>
         </div>
         <div>
           <span className="eyebrow">Calo</span>
@@ -400,16 +400,16 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
           </b>
         </div>
         <div>
-          <span className="eyebrow">Nhịp bước</span>
+          <span className="eyebrow">Cadence</span>
           <b className="num">
-            {run.durationMs > 0 ? Math.round(run.steps / (run.durationMs / 60000)) : 0} <small>bước/ph</small>
+            {run.durationMs > 0 ? Math.round(run.steps / (run.durationMs / 60000)) : 0} <small>spm</small>
           </b>
         </div>
       </div>
 
       {sp.length > 0 && (
         <section className="card">
-          <h2>Từng km</h2>
+          <h2>Splits</h2>
           <ul className="splits">
             {sp.map((ms, i) => (
               <li key={i}>
@@ -425,24 +425,24 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
       )}
 
       <section className="card">
-        <h2>Ảnh story</h2>
+        <h2>Story image</h2>
         <p className="muted small">
-          Ảnh dọc 1080×1920. Kiểu <b>Strava</b> là PNG nền trong suốt (đường chạy trắng + Run · Pace · Time) để bạn ghép lên ảnh bất kỳ, hoặc bấm “Ghép vào ảnh” để app ghép sẵn.
+          1080×1920 portrait. <b>Strava style</b> is a transparent PNG (white route + Run · Pace · Time) to place on any photo, or tap “Add to photo” to compose it here.
         </p>
         <div className="seg">
           <button className={preview?.variant === 'overlay' ? 'on' : ''} disabled={busy} onClick={() => void makeStory('overlay')}>
-            Kiểu Strava
+            Strava style
           </button>
           <button className={preview?.variant === 'dark' ? 'on' : ''} disabled={busy} onClick={() => void makeStory('dark')}>
-            Nền tối
+            Dark
           </button>
           <button className={preview?.variant === 'sticker' ? 'on' : ''} disabled={busy} onClick={() => void makeStory('sticker')}>
-            Sticker xanh
+            Lime sticker
           </button>
         </div>
         <div className="row gap wrap">
           <label className="btn small">
-            {photo ? 'Đổi ảnh nền' : 'Ghép vào ảnh…'}
+            {photo ? 'Change photo' : 'Add to photo…'}
             <input id="story-photo" type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && loadPhoto(e.target.files[0])} />
           </label>
           {photo && (
@@ -453,25 +453,25 @@ function RunDetail({ run, onBack, onRename, onDelete }: { run: Run; onBack: () =
                 void makeStory('overlay', null)
               }}
             >
-              Bỏ ảnh nền (PNG trong suốt)
+              Remove photo (transparent PNG)
             </button>
           )}
         </div>
         {preview && (
           <>
             <div className={`story-preview ${preview.variant === 'overlay' && !photo ? 'sticker' : preview.variant}`}>
-              <img src={preview.url} alt="Xem trước ảnh story" />
+              <img src={preview.url} alt="Story image preview" />
             </div>
             <button className="btn-start" onClick={() => void share()}>
-              Chia sẻ / Lưu ảnh
+              Share / Save image
             </button>
           </>
         )}
         {msg && <p className="small">{msg}</p>}
       </section>
 
-      <ConfirmButton className="btn danger small left" confirmLabel="Bấm lần nữa để xoá" onConfirm={onDelete}>
-        Xoá buổi chạy
+      <ConfirmButton className="btn danger small left" confirmLabel="Tap again to delete" onConfirm={onDelete}>
+        Delete run
       </ConfirmButton>
     </div>
   )

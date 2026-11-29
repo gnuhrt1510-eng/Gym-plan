@@ -95,7 +95,7 @@ describe('date', () => {
 
 describe('food log', () => {
   it('tìm món không dấu', () => {
-    expect(searchDishes('pho')[0].name).toMatch(/^Phở/)
+    expect(searchDishes('pho')[0].name).toMatch(/pho/i)
     expect(searchDishes('com ga').map((d) => d.id)).toContain('com-ga')
     expect(searchDishes('trung')[0].id).toBe('trung')
     expect(searchDishes('xyz')).toEqual([])
@@ -125,8 +125,8 @@ describe('plan overview', () => {
     // Buổi ngực không có bài vai
     expect(PROGRAM_MAP.my4.days[0].exercises.some((e) => e.exerciseId === 'ohp' || e.exerciseId === 'lateral')).toBe(false)
     const vol = Object.fromEntries(setsPerGroup(sched).map((v) => [v.group, v.sets]))
-    expect(vol['Ngực']).toBe(10)
-    expect(vol['Vai']).toBe(13)
+    expect(vol['Chest']).toBe(10)
+    expect(vol['Shoulders']).toBe(13)
   })
 })
 
@@ -193,7 +193,7 @@ describe('ước tính calo từ mô tả', () => {
     const { estimateLocal, sumItems } = await import('./estimate')
     const e = estimateLocal('2 bát cơm với 150g thịt bò xào rau cần')
     const names = e.items.map((i) => i.name)
-    expect(names).toEqual(['Cơm trắng', 'Thịt bò', 'Dầu ăn (xào/chiên)', 'Rau'])
+    expect(names).toEqual(['White rice', 'Beef', 'Cooking oil', 'Vegetables'])
     const t = sumItems(e.items)
     expect(t.kcal).toBeGreaterThan(700)
     expect(t.kcal).toBeLessThan(900)
@@ -204,8 +204,15 @@ describe('ước tính calo từ mô tả', () => {
   it('không dấu, nhiều món, số bằng chữ', async () => {
     const { estimateLocal } = await import('./estimate')
     const e = estimateLocal('pho bo, hai qua trung luoc + 1 ly tra sua')
-    expect(e.items.map((i) => i.name)).toEqual(['Phở bò', 'Trứng gà', 'Trà sữa trân châu'])
+    expect(e.items.map((i) => i.name)).toEqual(['Beef pho', 'Egg', 'Bubble milk tea'])
     expect(e.items[1].kcal).toBeCloseTo(144, 0)
+  })
+
+  it('English description', async () => {
+    const { estimateLocal, sumItems } = await import('./estimate')
+    const e = estimateLocal('2 bowls of rice with 150g stir-fried beef and celery')
+    expect(e.items.map((i) => i.name)).toEqual(['White rice', 'Beef', 'Cooking oil', 'Vegetables'])
+    expect(Math.round(sumItems(e.items).kcal)).toBe(825)
   })
 
   it('báo phần không nhận ra', async () => {

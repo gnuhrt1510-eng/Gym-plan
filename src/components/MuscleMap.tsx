@@ -180,7 +180,7 @@ function Figure({
           )
         })}
       </svg>
-      {label && <figcaption>{view === 'front' ? 'Trước' : 'Sau'}</figcaption>}
+      {label && <figcaption>{view === 'front' ? 'Front' : 'Back'}</figcaption>}
     </figure>
   )
 }
@@ -219,7 +219,7 @@ export default function MuscleMap({
   const list: View[] = views === 'both' ? ['front', 'back'] : views === 'auto' ? [bestView(tg)] : [views]
   const title = [...primary].map((m) => MUSCLE_LABEL[m]).join(', ')
   return (
-    <div className={`muscle-map ${fill ? 'fill' : ''}`} role="img" aria-label={title ? `Cơ tác động: ${title}` : 'Hình nhóm cơ'}>
+    <div className={`muscle-map ${fill ? 'fill' : ''}`} role="img" aria-label={title ? `Muscles worked: ${title}` : 'Muscle diagram'}>
       {figures && (
         <div className="mm-figs">
           {list.map((v) => (

@@ -12,11 +12,11 @@ import { IconBolt, IconBowl, IconChart, IconDumbbell, IconRun, IconSliders } fro
 type Tab = 'workout' | 'run' | 'progress' | 'meal' | 'settings'
 
 const TABS: { id: Tab; label: string; Icon: ComponentType<{ size?: number }> }[] = [
-  { id: 'workout', label: 'Tập', Icon: IconDumbbell },
-  { id: 'run', label: 'Chạy', Icon: IconRun },
-  { id: 'meal', label: 'Ăn uống', Icon: IconBowl },
-  { id: 'progress', label: 'Tiến độ', Icon: IconChart },
-  { id: 'settings', label: 'Cài đặt', Icon: IconSliders },
+  { id: 'workout', label: 'Train', Icon: IconDumbbell },
+  { id: 'run', label: 'Run', Icon: IconRun },
+  { id: 'meal', label: 'Food', Icon: IconBowl },
+  { id: 'progress', label: 'Progress', Icon: IconChart },
+  { id: 'settings', label: 'Settings', Icon: IconSliders },
 ]
 
 export default function App() {
@@ -46,7 +46,7 @@ export default function App() {
             }} />}
         {tab === 'settings' && <SettingsTab state={state} update={update} replace={setState} />}
       </main>
-      <nav className="tabbar" aria-label="Điều hướng">
+      <nav className="tabbar" aria-label="Navigation">
         <div className="tabbar-inner">
           {TABS.map(({ id, label, Icon }) => (
             <button key={id} className={tab === id ? 'active' : ''} onClick={() => {
@@ -66,15 +66,15 @@ export default function App() {
 function SaveBadge() {
   const { status } = useSyncStatus()
   const map = {
-    synced: ['ok', 'Đã lưu'],
-    saving: ['busy', 'Đang lưu…'],
-    connecting: ['busy', 'Đang tải…'],
-    local: ['local', 'Lưu trên máy'],
-    error: ['err', 'Chưa lưu được'],
+    synced: ['ok', 'Saved'],
+    saving: ['busy', 'Saving…'],
+    connecting: ['busy', 'Loading…'],
+    local: ['local', 'On this device'],
+    error: ['err', 'Not saved'],
   } as const
   const [cls, label] = map[status]
   return (
-    <span className={`save-badge ${cls}`} role="status" title={status === 'local' ? 'Dữ liệu lưu trong trình duyệt của máy này' : 'Dữ liệu lưu vào tài khoản Claude của bạn'}>
+    <span className={`save-badge ${cls}`} role="status" title={status === 'local' ? 'Data is stored in this browser' : 'Data is saved to your Claude account'}>
       <i /> {label}
     </span>
   )

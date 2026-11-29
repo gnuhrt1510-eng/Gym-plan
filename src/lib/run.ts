@@ -198,8 +198,8 @@ export function thinPoints(points: RunPoint[], minGap = 5): RunPoint[] {
 
 export function defaultTitle(startedAt: number): string {
   const h = new Date(startedAt).getHours()
-  const part = h < 11 ? 'sáng' : h < 14 ? 'trưa' : h < 18 ? 'chiều' : 'tối'
-  return `Chạy buổi ${part}`
+  const part = h < 11 ? 'Morning' : h < 14 ? 'Lunch' : h < 18 ? 'Afternoon' : 'Evening'
+  return `${part} Run`
 }
 
 /* ---------- bản đồ: phép chiếu Web Mercator ---------- */

@@ -6,7 +6,7 @@ import type { Update } from '../lib/store'
 import type { AppState } from '../types'
 import ConfirmButton from './ConfirmButton'
 import LineChart from './LineChart'
-import ActivityCalendar from './ActivityCalendar'
+import ActivityCalendar, { sessionName } from './ActivityCalendar'
 import type { Run } from '../lib/run'
 
 const short = (iso: string) => {
@@ -55,30 +55,30 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
   return (
     <div className="stack">
       <header className="page-head">
-        <h1 className="display">Tiến độ</h1>
+        <h1 className="display">Progress</h1>
       </header>
 
       <div className="stats">
         <div className="stat">
           <b>{state.logs.length}</b>
-          <span>Tổng buổi</span>
+          <span>Sessions</span>
         </div>
         <div className="stat">
           <b>{thisWeek}</b>
-          <span>Tuần này</span>
+          <span>This week</span>
         </div>
         <div className="stat">
           <b>{(totalVolume / 1000).toFixed(1)}t</b>
-          <span>Tổng khối lượng</span>
+          <span>Total volume</span>
         </div>
       </div>
 
       <ActivityCalendar logs={state.logs} runs={runs} target={state.trainingDays.length} />
 
       <section className="card">
-        <h2>Khối lượng tạ theo thời gian</h2>
+        <h2>Weight over time</h2>
         {exerciseIds.length === 0 ? (
-          <p className="muted small">Hoàn thành buổi tập đầu tiên để xem biểu đồ.</p>
+          <p className="muted small">Finish your first workout to see the chart.</p>
         ) : (
           <>
             <select value={exId} onChange={(e) => setSelected(e.target.value)}>
@@ -90,16 +90,16 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
             </select>
             <LineChart
               series={[
-                { name: 'Tạ tập', className: 's1', points: history.map((h) => ({ label: short(h.date), value: h.weight })) },
-                { name: '1RM ước tính', className: 's2', points: history.map((h) => ({ label: short(h.date), value: h.oneRM })) },
+                { name: 'Working weight', className: 's1', points: history.map((h) => ({ label: short(h.date), value: h.weight })) },
+                { name: 'Est. 1RM', className: 's2', points: history.map((h) => ({ label: short(h.date), value: h.oneRM })) },
               ]}
             />
             <table className="table">
               <thead>
                 <tr>
-                  <th>Ngày</th>
-                  <th>Tạ</th>
-                  <th>Rep từng set</th>
+                  <th>Date</th>
+                  <th>Weight</th>
+                  <th>Reps per set</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,19 +117,19 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
       </section>
 
       <section className="card">
-        <h2>Cân nặng cơ thể</h2>
+        <h2>Body weight</h2>
         <div className="row gap">
           <input type="number" inputMode="decimal" step="0.1" placeholder={`${state.profile.weightKg} kg`} value={bw} onChange={(e) => setBw(e.target.value)} />
           <button className="btn primary" onClick={addBodyWeight}>
-            Ghi hôm nay
+            Log today
           </button>
         </div>
-        <LineChart series={[{ name: 'Cân nặng', className: 's3', points: state.bodyWeights.map((b) => ({ label: short(b.date), value: b.kg })) }]} />
+        <LineChart series={[{ name: 'Body weight', className: 's3', points: state.bodyWeights.map((b) => ({ label: short(b.date), value: b.kg })) }]} />
       </section>
 
       <section className="card">
-        <h2>Lịch sử buổi tập</h2>
-        {state.logs.length === 0 && <p className="muted small">Chưa có buổi nào.</p>}
+        <h2>Workout history</h2>
+        {state.logs.length === 0 && <p className="muted small">No workouts yet.</p>}
         <ul className="history">
           {[...state.logs].reverse().map((l) => {
             const done = l.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
@@ -138,12 +138,12 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
             return (
               <li key={l.id}>
                 <div>
-                  <b>{l.dayName}</b> <span className="muted small">· {formatDate(l.date)}</span>
+                  <b>{sessionName(l)}</b> <span className="muted small">· {formatDate(l.date)}</span>
                   <div className="muted small">
-                    ✓ {done}/{total} set · {mins} phút · {l.changes.filter((c) => c.outcome === 'up').length} bài tăng tạ
+                    ✓ {done}/{total} sets · {mins} min · {l.changes.filter((c) => c.outcome === 'up').length} weight increases
                   </div>
                 </div>
-                <ConfirmButton className="btn ghost small" confirmLabel="Xoá?" ariaLabel="Xoá buổi tập" onConfirm={() => deleteLog(l.id)}>
+                <ConfirmButton className="btn ghost small" confirmLabel="Delete?" ariaLabel="Delete workout" onConfirm={() => deleteLog(l.id)}>
                   ✕
                 </ConfirmButton>
               </li>

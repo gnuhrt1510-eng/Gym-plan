@@ -40,9 +40,9 @@ export function elapsedOf(d: RunDraft, now = Date.now()): number {
 }
 
 const GEO_ERRORS: Record<number, string> = {
-  1: 'Chưa cho phép truy cập vị trí. Mở cài đặt trình duyệt → cho phép Vị trí cho trang này.',
-  2: 'Không lấy được vị trí. Ra chỗ thoáng, bật GPS/Vị trí của điện thoại.',
-  3: 'GPS phản hồi chậm, đang thử lại…',
+  1: 'Location access is blocked. Open your browser settings and allow Location for this site.',
+  2: 'Can’t get your location. Move to an open area and turn on GPS/Location.',
+  3: 'GPS is slow, retrying…',
 }
 
 type MotionPermission = { requestPermission?: () => Promise<'granted' | 'denied'> }
@@ -109,7 +109,7 @@ export function useRunRecorder() {
 
   const startSensors = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setGps({ kind: 'error', message: 'Trình duyệt này không hỗ trợ định vị.' })
+      setGps({ kind: 'error', message: 'This browser doesn’t support location.' })
       return
     }
     if (watchId.current === null) {

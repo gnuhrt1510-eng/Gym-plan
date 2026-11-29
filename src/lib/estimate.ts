@@ -113,13 +113,62 @@ const ALIASES: [string, string][] = [
   ['canh', 'canh'],
   ['rau', 'rau'],
   ['salad', 'rau'],
+  // English
+  ['white rice', 'com-trang'],
+  ['fried rice', 'com-chien'],
+  ['broken rice', 'com-tam'],
+  ['chicken rice', 'com-ga'],
+  ['rice', 'com-trang'],
+  ['chicken breast', 'uc-ga'],
+  ['chicken thigh', 'dui-ga'],
+  ['fried chicken', 'ga-ran'],
+  ['chicken', 'uc-ga'],
+  ['beef', 'thit-bo'],
+  ['steak', 'thit-bo'],
+  ['pork belly', 'ba-roi'],
+  ['pork', 'thit-heo'],
+  ['salmon', 'ca-hoi'],
+  ['fish', 'ca'],
+  ['shrimp', 'tom'],
+  ['prawns', 'tom'],
+  ['eggs', 'trung'],
+  ['egg', 'trung'],
+  ['tofu', 'dau-hu'],
+  ['oats', 'yen-mach'],
+  ['oatmeal', 'yen-mach'],
+  ['sweet potato', 'khoai-lang'],
+  ['peanuts', 'dau-phong'],
+  ['nuts', 'dau-phong'],
+  ['milk tea', 'tra-sua'],
+  ['coffee', 'cafe-sua'],
+  ['yogurt', 'sua-chua'],
+  ['milk', 'sua-tuoi'],
+  ['banana', 'chuoi'],
+  ['apple', 'tao'],
+  ['beer', 'bia'],
+  ['coke', 'nuoc-ngot'],
+  ['soda', 'nuoc-ngot'],
+  ['instant noodles', 'mi-tom'],
+  ['spring roll', 'goi-cuon'],
+  ['porridge', 'chao'],
+  ['hot pot', 'lau'],
+  ['bread', 'banh-mi-khong'],
+  ['vegetables', 'rau'],
+  ['veggies', 'rau'],
+  ['veg', 'rau'],
+  ['celery', 'rau'],
+  ['broccoli', 'rau'],
+  ['greens', 'rau'],
+  ['spinach', 'rau'],
+  ['cabbage', 'rau'],
+  ['soup', 'canh'],
 ]
 
 /** cụm dài khớp trước ("tra sua" trước "sua", "pho ga" trước "ga") */
 const ALIASES_BY_LENGTH = [...ALIASES].sort((a, b) => b[0].length - a[0].length)
 
-const WORD_NUM: Record<string, number> = { mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10, nua: 0.5, ruoi: 1.5 }
-const COUNT_UNITS = /\b(bat|chen|to|dia|qua|trai|cai|o|muong|ly|coc|lon|hop|mieng|phan|lat|goi|cuon|cu|nam|suat)\b/
+const WORD_NUM: Record<string, number> = { mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10, nua: 0.5, ruoi: 1.5, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, half: 0.5 }
+const COUNT_UNITS = /\b(bat|chen|to|dia|qua|trai|cai|o|muong|ly|coc|lon|hop|mieng|phan|lat|goi|cuon|cu|nam|suat|bowls?|plates?|cups?|glass(es)?|cans?|pieces?|slices?|servings?|scoops?)\b/
 
 const hasPhrase = (text: string, phrase: string) => new RegExp(`(^| )${phrase}( |$)`).test(text)
 
@@ -162,7 +211,7 @@ function itemFrom(dish: Dish, factor: number, amount: string, name = dish.name):
 export function estimateLocal(description: string): Estimate {
   const text = normalize(description).replace(/[()]/g, ' ')
   const chunks = text
-    .split(/,|;|\+|\n| voi | va | kem | an them | them /)
+    .split(/,|;|\+|\n| voi | va | kem | an them | them | with | and | plus /)
     .map((c) => c.trim())
     .filter(Boolean)
   const items: EstimateItem[] = []
@@ -183,12 +232,12 @@ export function estimateLocal(description: string): Estimate {
       items.push(itemFrom(dish, count, `${count} × ${dish.portion}`))
     }
     // xào / chiên / rán: cộng dầu ăn
-    if (/\b(xao|chien|ran|rang|ap chao)\b/.test(chunk)) {
-      items.push({ name: 'Dầu ăn (xào/chiên)', amount: '~1 muỗng canh', kcal: 90, protein: 0, carbs: 0, fat: 10 })
+    if (/\b(xao|chien|ran|rang|ap chao|stir|fried|fry|sauteed|pan)\b/.test(chunk)) {
+      items.push({ name: 'Cooking oil', amount: '~1 tbsp', kcal: 90, protein: 0, carbs: 0, fat: 10 })
     }
     // rau đi kèm trong cùng cụm ("bò xào rau cần")
-    if (dish.id !== 'rau' && phrase !== 'rau' && /\b(rau|cai|can|muong|bong cai|dua leo|ca chua)\b/.test(chunk.replace(phrase, ''))) {
-      items.push(itemFrom(DISH_MAP.rau, 1, '1 phần', 'Rau'))
+    if (dish.id !== 'rau' && phrase !== 'rau' && /\b(rau|cai|can|muong|bong cai|dua leo|ca chua|veg|vegetables|celery|greens|broccoli|salad)\b/.test(chunk.replace(phrase, ''))) {
+      items.push(itemFrom(DISH_MAP.rau, 1, '1 serving', 'Vegetables'))
     }
   }
   return { items, unknown, source: 'local' }
@@ -220,13 +269,13 @@ const num = (v: unknown) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v 
 export async function estimateWithClaude(description: string): Promise<Estimate | null> {
   const sample = await getSample()
   if (!sample) return null
-  const prompt = `Bạn là chuyên gia dinh dưỡng. Hãy ước tính dinh dưỡng của bữa ăn người dùng mô tả (tiếng Việt, có thể không dấu hoặc viết tắt).
-Tách thành từng thành phần. Nếu không nói rõ lượng, dùng khẩu phần phổ biến ở Việt Nam (1 bát cơm ≈ 150 g cơm chín). Món xào/chiên nhớ tính dầu mỡ. Thịt không nói rõ thì coi là nạc.
-Chỉ trả lời bằng JSON đúng dạng sau, không thêm chữ nào khác:
-{"items":[{"name":"Cơm trắng","amount":"2 bát (~300 g)","kcal":390,"protein":8,"carbs":86,"fat":1}]}
-Tên món bằng tiếng Việt có dấu. kcal, protein, carbs, fat là số (gram), cho cả lượng đã ăn.
+  const prompt = `You are a nutrition expert. Estimate the nutrition of the meal the user describes (may be Vietnamese with or without diacritics, or English).
+Split it into components. If amounts aren't given, use typical Vietnamese portions (1 bowl of rice ≈ 150 g cooked rice). Count cooking oil for stir-fried/fried dishes. Assume lean meat unless stated.
+Reply with JSON only, exactly in this shape, no other text:
+{"items":[{"name":"White rice","amount":"2 bowls (~300 g)","kcal":390,"protein":8,"carbs":86,"fat":1}]}
+Food names in English. kcal, protein, carbs, fat are numbers (grams) for the full amount eaten.
 
-Mô tả: ${description.slice(0, 600)}`
+Meal: ${description.slice(0, 600)}`
   const res = await sample.json<{ items?: unknown[] }>(prompt, { modelTier: 'default' })
   const items = (Array.isArray(res?.items) ? res.items : [])
     .map((x) => x as Record<string, unknown>)

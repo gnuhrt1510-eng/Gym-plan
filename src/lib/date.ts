@@ -22,10 +22,11 @@ export function startOfWeek(iso: string): string {
   return addDays(iso, -dow)
 }
 
-const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   const date = new Date(y, m - 1, d)
-  return `${WEEKDAYS[date.getDay()]}, ${d}/${m}`
+  return `${WEEKDAYS[date.getDay()]}, ${MONTHS[m - 1]} ${d}`
 }

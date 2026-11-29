@@ -14,14 +14,14 @@ export interface Targets extends Macros {
 }
 
 export const ACTIVITY_LEVELS = [
-  { value: 1.2, label: 'Ít vận động (ngồi nhiều)' },
-  { value: 1.375, label: 'Nhẹ (tập 1–3 buổi/tuần)' },
-  { value: 1.55, label: 'Vừa (tập 3–5 buổi/tuần)' },
-  { value: 1.725, label: 'Nhiều (tập 6–7 buổi/tuần)' },
-  { value: 1.9, label: 'Rất nhiều (lao động nặng + tập)' },
+  { value: 1.2, label: 'Sedentary (mostly sitting)' },
+  { value: 1.375, label: 'Light (1–3 workouts/week)' },
+  { value: 1.55, label: 'Moderate (3–5 workouts/week)' },
+  { value: 1.725, label: 'Active (6–7 workouts/week)' },
+  { value: 1.9, label: 'Very active (physical job + training)' },
 ]
 
-export const GOAL_LABEL = { cut: 'Giảm mỡ', maintain: 'Giữ cân', bulk: 'Tăng cơ' } as const
+export const GOAL_LABEL = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' } as const
 
 const GOAL_ADJUST = { cut: -0.2, maintain: 0, bulk: 0.1 } as const
 const PROTEIN_PER_KG = { cut: 2.2, maintain: 1.8, bulk: 2.0 } as const
@@ -181,7 +181,7 @@ export function shoppingList(days: PlannedMeal[][]): ShoppingItem[] {
   }
   return [...totals.entries()]
     .map(([id, grams]) => ({ food: FOOD_MAP[id], grams }))
-    .sort((a, b) => a.food.name.localeCompare(b.food.name, 'vi'))
+    .sort((a, b) => a.food.name.localeCompare(b.food.name, 'en'))
 }
 
 export function formatAmount(food: Food, grams: number): string {

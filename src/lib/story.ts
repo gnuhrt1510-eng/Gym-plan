@@ -8,8 +8,9 @@ const LIME = '#d4ff3a'
 
 function dateLabel(ts: number): string {
   const d = new Date(ts)
-  const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
-  return `${days[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
 }
 
 /**
@@ -216,8 +217,8 @@ export async function renderStory(run: Run, variant: StoryVariant, photo?: Canva
 
   const stats: [string, string][] = [
     ['Pace', `${formatPace(paceSecPerKm(run.distanceM, run.durationMs))} /km`],
-    ['Thời gian', formatDuration(run.durationMs)],
-    ['Bước', run.steps.toLocaleString('vi-VN')],
+    ['Time', formatDuration(run.durationMs)],
+    ['Steps', run.steps.toLocaleString('en-US')],
   ]
   const colW = (W - 180) / 3
   stats.forEach(([label, value], i) => {

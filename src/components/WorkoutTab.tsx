@@ -12,14 +12,14 @@ import { EXERCISE_MUSCLES, GROUP_MUSCLES } from '../data/muscles'
 import PlanOverview, { setsPerGroup, weekSchedule } from './PlanOverview'
 
 const OUTCOME_TEXT: Record<Outcome, string> = {
-  up: 'Tăng tạ',
-  hold: 'Giữ tạ, cố thêm rep',
-  stall: 'Chưa đạt, thử lại',
-  deload: 'Giảm 10% để hồi phục',
+  up: 'Weight up',
+  hold: 'Same weight, add reps',
+  stall: 'Missed, try again',
+  deload: 'Deload 10%',
 }
 
-const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-const DOW_LONG = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật']
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const DOW_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 export function dayMinutes(day: ProgramDay): number {
   return Math.round(day.exercises.reduce((t, e) => t + e.sets * (45 + e.restSec), 0) / 60)
@@ -83,10 +83,10 @@ export default function WorkoutTab({ state, update }: Props) {
       <header className="page-head">
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={view === 'today'} className={view === 'today' ? 'on' : ''} onClick={() => setView('today')}>
-            Lịch tập
+            Schedule
           </button>
           <button role="tab" aria-selected={view === 'overview'} className={view === 'overview' ? 'on' : ''} onClick={() => setView('overview')}>
-            Tổng quan plan
+            Plan overview
           </button>
         </div>
       </header>
@@ -123,25 +123,25 @@ export default function WorkoutTab({ state, update }: Props) {
           <section className="hero">
             <div className="hero-head">
               <div>
-                <p className="eyebrow">{isToday ? 'Hôm nay' : DOW_LONG[selIdx] ?? ''}</p>
-                <h1 className="display">{day ? day.name.replace(/^Buổi \d+: /, '') : 'Ngày nghỉ'}</h1>
+                <p className="eyebrow">{isToday ? 'Today' : DOW_LONG[selIdx] ?? ''}</p>
+                <h1 className="display">{day ? day.name.replace(/^Day \d+: /, '') : 'Rest day'}</h1>
                 {day ? (
                   <p className="hero-meta">
-                    <span>{day.name.match(/^Buổi \d+/)?.[0] ?? program.name}</span>
+                    <span>{day.name.match(/^Day \d+/)?.[0] ?? program.name}</span>
                     <span className="meta-i">
-                      <IconClock size={15} /> ~{dayMinutes(day)} phút
+                      <IconClock size={15} /> ~{dayMinutes(day)} min
                     </span>
                     <span className="meta-i">
-                      <IconLayers size={15} /> {totalSets} set
+                      <IconLayers size={15} /> {totalSets} sets
                     </span>
                   </p>
                 ) : (
-                  <p className="hero-meta">Cơ bắp lớn lên khi nghỉ. Muốn tập bù thì chọn buổi bên dưới.</p>
+                  <p className="hero-meta">Muscles grow while you rest. Want a make-up session? Pick one below.</p>
                 )}
               </div>
               {loggedOnSelected.length > 0 && (
                 <span className="done-badge">
-                  <IconCheck size={14} /> Đã tập
+                  <IconCheck size={14} /> Done
                 </span>
               )}
             </div>
@@ -158,7 +158,7 @@ export default function WorkoutTab({ state, update }: Props) {
                         <MuscleMap muscles={GROUP_MUSCLES[g] ?? []} zoom aspect={1.45} fill />
                         <span className="mc-name">{g}</span>
                         <span className="mc-count num">
-                          <b>{done}</b>/{planned} set tuần này
+                          <b>{done}</b>/{planned} sets this week
                         </span>
                         <span className="mc-dots" aria-hidden="true">
                           {Array.from({ length: Math.min(dots, 20) }, (_, k) => (
@@ -190,26 +190,26 @@ export default function WorkoutTab({ state, update }: Props) {
                             <IconArrowUp size={13} /> {+(ch.to - ch.from).toFixed(2)} kg
                           </span>
                         )}
-                        <span className="exp-sets num">{pe.sets} set</span>
+                        <span className="exp-sets num">{pe.sets} sets</span>
                       </li>
                     )
                   })}
                 </ul>
 
                 <button className="btn-start" onClick={() => start(day)}>
-                  <IconPlay size={18} /> Bắt đầu tập
+                  <IconPlay size={18} /> Start workout
                 </button>
               </>
             )}
           </section>
 
           <section className="other-days">
-            <p className="eyebrow">{day ? 'Đổi sang buổi khác' : 'Tập bù buổi'}</p>
+            <p className="eyebrow">{day ? 'Switch session' : 'Make-up session'}</p>
             <div className="chip-scroll">
               {program.days.map((d) => (
                 <button key={d.id} className={`day-chip ${day?.id === d.id ? 'on' : ''}`} onClick={() => setPickedDayId(d.id)}>
-                  <b>{d.name.replace(/^Buổi \d+: /, '')}</b>
-                  <span>{d.name.match(/^Buổi \d+/)?.[0] ?? `${d.exercises.length} bài`}</span>
+                  <b>{d.name.replace(/^Day \d+: /, '')}</b>
+                  <span>{d.name.match(/^Day \d+/)?.[0] ?? `${d.exercises.length} exercises`}</span>
                 </button>
               ))}
             </div>
@@ -226,14 +226,14 @@ function SummaryCard({ log, onClose }: { log: SessionLog; onClose: () => void })
     <section className="card summary">
       <div className="row between">
         <div>
-          <p className="eyebrow">Hoàn thành</p>
+          <p className="eyebrow">Completed</p>
           <h2 className="display-sm">{log.dayName}</h2>
         </div>
         <button className="btn ghost small" onClick={onClose}>
-          Đóng
+          Close
         </button>
       </div>
-      <p className="muted small">{ups > 0 ? `${ups} bài sẽ tăng tạ ở buổi sau.` : 'Buổi sau giữ mức tạ, cố thêm rep.'}</p>
+      <p className="muted small">{ups > 0 ? `${ups} exercise${ups > 1 ? 's' : ''} go up in weight next time.` : 'Same weights next time — aim for more reps.'}</p>
       <ul className="ex-list">
         {log.changes.map((c) => (
           <li key={c.exerciseId}>
@@ -353,8 +353,8 @@ function ActiveSession({
     <div className="stack">
       <header className="session-head">
         <div>
-          <p className="eyebrow">Đang tập · {elapsed} phút</p>
-          <h1 className="display">{day.name.replace(/^Buổi \d+: /, '')}</h1>
+          <p className="eyebrow">In progress · {elapsed} min</p>
+          <h1 className="display">{day.name.replace(/^Day \d+: /, '')}</h1>
         </div>
         <Ring value={pct} size={64} stroke={6}>
           <span className="num ring-small">
@@ -371,13 +371,13 @@ function ActiveSession({
             </span>
           </Ring>
           <div className="rest-info">
-            <b>Nghỉ giữa set</b>
+            <b>Rest between sets</b>
             <div className="row gap">
               <button className="btn small" onClick={() => timer.add(15)}>
                 +15s
               </button>
               <button className="btn small ghost" onClick={timer.stop}>
-                Bỏ qua
+                Skip
               </button>
             </div>
           </div>
@@ -408,18 +408,18 @@ function ActiveSession({
             <div className="ex-open-head">
               <div className="ex-open-text">
                 <p className="eyebrow">
-                  Bài {i + 1}/{draft.exercises.length}
+                  Exercise {i + 1}/{draft.exercises.length}
                 </p>
                 <h2 className="display-sm">{def.name}</h2>
                 <p className="muted small">
-                  {def.nameEn} · mục tiêu {e.repsMin}-{e.repsMax} rep
+                  {def.muscle} · target {e.repsMin}-{e.repsMax} reps
                 </p>
               </div>
               {EXERCISE_MUSCLES[e.exerciseId] && <MuscleMap targets={EXERCISE_MUSCLES[e.exerciseId]} views="both" size={230} labels />}
             </div>
             {EXERCISE_MUSCLES[e.exerciseId] && <MuscleMap targets={EXERCISE_MUSCLES[e.exerciseId]} figures={false} legend />}
             <div className="weight-ctrl">
-              <button className="btn round" aria-label="Giảm tạ" onClick={() => editExercise(i, (x) => ({ ...x, weight: Math.max(0, x.weight - def.increment) }))}>
+              <button className="btn round" aria-label="Decrease weight" onClick={() => editExercise(i, (x) => ({ ...x, weight: Math.max(0, x.weight - def.increment) }))}>
                 −
               </button>
               <label className="weight-field">
@@ -431,9 +431,9 @@ function ActiveSession({
                   value={e.weight}
                   onChange={(ev) => editExercise(i, (x) => ({ ...x, weight: Number(ev.target.value) || 0 }))}
                 />
-                <span>{def.bodyweight ? 'kg đeo thêm' : 'kg'}</span>
+                <span>{def.bodyweight ? 'kg added' : 'kg'}</span>
               </label>
-              <button className="btn round" aria-label="Tăng tạ" onClick={() => editExercise(i, (x) => ({ ...x, weight: x.weight + def.increment }))}>
+              <button className="btn round" aria-label="Increase weight" onClick={() => editExercise(i, (x) => ({ ...x, weight: x.weight + def.increment }))}>
                 +
               </button>
             </div>
@@ -446,7 +446,7 @@ function ActiveSession({
               </div>
               {e.sets.map((st, k) => (
                 <div key={k} className={`set-row ${st.done ? 'done' : ''}`}>
-                  <button className={`checkbox ${st.done ? 'on' : ''}`} onClick={() => toggleSet(i, k)} aria-label={`Hoàn thành set ${k + 1}`}>
+                  <button className={`checkbox ${st.done ? 'on' : ''}`} onClick={() => toggleSet(i, k)} aria-label={`Complete set ${k + 1}`}>
                     {st.done && <IconCheck size={18} />}
                   </button>
                   <span className="set-no">Set {k + 1}</span>
@@ -473,13 +473,13 @@ function ActiveSession({
         )
       })}
 
-      <p className="muted small center">Không đạt thì sửa lại số rep trước khi tích. Đủ rep tối đa ở mọi set → buổi sau tự tăng tạ.</p>
+      <p className="muted small center">Missed reps? Edit the number before ticking. Hit the top of the range on every set → weight goes up next time.</p>
       <div className="row gap">
-        <ConfirmButton className="btn ghost grow" confirmLabel="Bấm lần nữa để huỷ" onConfirm={cancel}>
-          Huỷ buổi
+        <ConfirmButton className="btn ghost grow" confirmLabel="Tap again to cancel" onConfirm={cancel}>
+          Cancel
         </ConfirmButton>
-        <ConfirmButton className="btn primary grow" confirmLabel="Chưa tích set nào — bấm lần nữa để lưu" skip={doneSets > 0} onConfirm={finish}>
-          Hoàn thành
+        <ConfirmButton className="btn primary grow" confirmLabel="No sets ticked — tap again to save" skip={doneSets > 0} onConfirm={finish}>
+          Finish
         </ConfirmButton>
       </div>
     </div>

@@ -12,7 +12,7 @@ interface Series {
 /** Biểu đồ đường SVG gọn nhẹ — không cần thư viện */
 export default function LineChart({ series, unit = 'kg', height = 180 }: { series: Series[]; unit?: string; height?: number }) {
   const all = series.flatMap((s) => s.points)
-  if (all.length === 0) return <p className="muted small">Chưa có dữ liệu.</p>
+  if (all.length === 0) return <p className="muted small">No data yet.</p>
 
   const W = 320
   const H = height
@@ -36,7 +36,7 @@ export default function LineChart({ series, unit = 'kg', height = 180 }: { serie
 
   return (
     <div className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Biểu đồ tiến độ">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Progress chart">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="grid" />

@@ -13,7 +13,7 @@ export function currentWeight(ex: ExerciseDef, progress: Record<string, Progress
 }
 
 export function formatWeight(ex: ExerciseDef, weight: number): string {
-  if (ex.bodyweight) return weight > 0 ? `tạ cơ thể +${weight} kg` : 'tạ cơ thể'
+  if (ex.bodyweight) return weight > 0 ? `bodyweight +${weight} kg` : 'bodyweight'
   return `${weight} kg`
 }
 

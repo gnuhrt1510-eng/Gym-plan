@@ -23,23 +23,23 @@ export interface MuscleTargets {
 }
 
 export const MUSCLE_LABEL: Record<MuscleId, string> = {
-  chest: 'Ngực',
-  frontDelt: 'Vai trước',
-  sideDelt: 'Vai giữa',
-  rearDelt: 'Vai sau',
-  traps: 'Cầu vai',
-  biceps: 'Tay trước',
-  triceps: 'Tay sau',
-  forearm: 'Cẳng tay',
-  abs: 'Bụng',
-  obliques: 'Liên sườn',
-  lats: 'Xô',
-  midBack: 'Lưng giữa',
-  lowerBack: 'Lưng dưới',
-  glutes: 'Mông',
-  quads: 'Đùi trước',
-  hamstrings: 'Đùi sau',
-  calves: 'Bắp chuối',
+  chest: 'Chest',
+  frontDelt: 'Front delts',
+  sideDelt: 'Side delts',
+  rearDelt: 'Rear delts',
+  traps: 'Traps',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearm: 'Forearms',
+  abs: 'Abs',
+  obliques: 'Obliques',
+  lats: 'Lats',
+  midBack: 'Mid back',
+  lowerBack: 'Lower back',
+  glutes: 'Glutes',
+  quads: 'Quads',
+  hamstrings: 'Hamstrings',
+  calves: 'Calves',
 }
 
 const t = (primary: MuscleId[], secondary: MuscleId[] = []): MuscleTargets => ({ primary, secondary })
@@ -79,17 +79,17 @@ export const EXERCISE_MUSCLES: Record<string, MuscleTargets> = {
 
 /** Nhóm cơ (dùng ở thẻ "set tuần này") → vùng tô trên hình */
 export const GROUP_MUSCLES: Record<string, MuscleId[]> = {
-  Ngực: ['chest'],
-  Lưng: ['lats', 'midBack'],
-  Vai: ['frontDelt', 'sideDelt', 'rearDelt'],
-  'Tay trước': ['biceps'],
-  'Tay sau': ['triceps'],
-  'Cẳng tay': ['forearm'],
-  'Đùi trước': ['quads'],
-  'Đùi sau': ['hamstrings'],
-  Mông: ['glutes'],
-  'Bắp chuối': ['calves'],
-  Bụng: ['abs', 'obliques'],
+  Chest: ['chest'],
+  Back: ['lats', 'midBack'],
+  Shoulders: ['frontDelt', 'sideDelt', 'rearDelt'],
+  Biceps: ['biceps'],
+  Triceps: ['triceps'],
+  Forearms: ['forearm'],
+  Quads: ['quads'],
+  Hamstrings: ['hamstrings'],
+  Glutes: ['glutes'],
+  Calves: ['calves'],
+  Abs: ['abs', 'obliques'],
 }
 
 export const FRONT: MuscleId[] = ['chest', 'frontDelt', 'sideDelt', 'traps', 'biceps', 'forearm', 'abs', 'obliques', 'quads', 'calves']
