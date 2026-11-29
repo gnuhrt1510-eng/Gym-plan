@@ -34,12 +34,25 @@ Thêm bài tập / chương trình: `src/data/programs.ts`. Thêm thực phẩm 
 
 ## Đưa lên web (GitHub Pages)
 
-Mỗi lần push, workflow *Deploy web app* build và đưa app lên GitHub Pages (công khai, không mật khẩu).
+Mỗi lần push, workflow *Deploy web app* build và đưa app lên GitHub Pages.
+Repo → **Settings → Pages → Source: GitHub Actions** (làm một lần).
 
-1. Repo → **Settings → Pages → Build and deployment → Source: GitHub Actions** (làm một lần).
-2. Mở `https://<tên-github>.github.io/<tên-repo>/` trên điện thoại → Chia sẻ → **Thêm vào màn hình chính**.
+## Đồng bộ dữ liệu giữa các máy (Supabase, miễn phí)
 
-Dữ liệu tập/ăn/chạy trên bản web lưu trong trình duyệt của từng máy (không đồng bộ giữa các máy).
+Bản web lưu dữ liệu lên Supabase khi đăng nhập; chỉ email trong bảng `members` mới đọc/ghi được.
+
+1. Tạo project tại https://supabase.com (gói Free, region Singapore).
+2. **SQL Editor → New query** → dán nội dung `docs/supabase-setup.sql`, thay 2 email ở cuối file → **Run**.
+3. **Authentication → Email Templates → Magic Link**: thêm mã 6 số vào nội dung email, ví dụ
+   `<p>Your Gym Plan code: <b>{{ .Token }}</b></p>` (app đăng nhập bằng mã, không bằng link).
+4. **Project Settings → API**: chép *Project URL* và khoá *anon public* →
+   GitHub repo → **Settings → Secrets and variables → Actions → tab Variables** → tạo
+   `SUPABASE_URL` và `SUPABASE_ANON_KEY`.
+5. Tab **Actions → Deploy web app → Run workflow**.
+6. Mở app → **Settings → Account & sync** → nhập email → nhập mã 6 số trong email.
+
+Chuyển dữ liệu cũ từ link Claude: link Claude → Settings → **Back up (copy)** → app web (đã đăng nhập) →
+Settings → dán vào ô sao lưu → **Restore from pasted data**.
 
 ## Chạy bộ (GPS)
 

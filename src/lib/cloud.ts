@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { currentSession, isMember, sb, supabaseCollection } from './supabase'
 
 /**
  * Đồng bộ dữ liệu lên kho DÙNG CHUNG của link Claude (capability `db`).
@@ -30,14 +31,28 @@ interface Cloud {
 
 let cloudPromise: Promise<Cloud | null> | null = null
 
+/** Đang đồng bộ qua đâu (để hiện ở Cài đặt) */
+export const cloudInfo: { mode: 'none' | 'claude' | 'supabase'; notMember: boolean } = { mode: 'none', notMember: false }
+
 function getCloud(): Promise<Cloud | null> {
   if (cloudPromise) return cloudPromise
   cloudPromise = (async () => {
     const claude = (window as unknown as ClaudeWin).claude
-    if (!claude?.use) return null
+    if (!claude?.use) {
+      // Bản web: đồng bộ qua Supabase khi đã đăng nhập và email nằm trong danh sách members
+      const c = sb()
+      if (!c || !(await currentSession())) return null
+      if (!(await isMember())) {
+        cloudInfo.notMember = true
+        return null
+      }
+      cloudInfo.mode = 'supabase'
+      return { coll: supabaseCollection(c) as unknown as Coll, legacy: null }
+    }
     try {
       const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [DB | null, { id(): Promise<string | null> } | null]
       if (!db) return null
+      cloudInfo.mode = 'claude'
       const id = await user?.id().catch(() => null)
       return { coll: db.collection(SHARED_COLLECTION), legacy: id ? db.collection(`data/users/${id}`) : null }
     } catch {

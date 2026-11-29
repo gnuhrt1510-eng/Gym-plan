@@ -5,8 +5,23 @@ import { ACTIVITY_LEVELS, computeTargets, GOAL_LABEL } from '../lib/nutrition'
 import { currentWeight } from '../lib/progression'
 import { DEFAULT_STATE, type Update } from '../lib/store'
 import type { AppState, Goal, Profile } from '../types'
+import type { Run } from '../lib/run'
+import { cloudInfo, useSyncStatus } from '../lib/cloud'
+import { sendCode, signOut, supabaseConfigured, useAuth, verifyCode } from '../lib/supabase'
 
-export default function SettingsTab({ state, update, replace }: { state: AppState; update: Update; replace: (s: AppState) => void }) {
+export default function SettingsTab({
+  state,
+  update,
+  replace,
+  runs,
+  setRuns,
+}: {
+  state: AppState
+  update: Update
+  replace: (s: AppState) => void
+  runs: Run[]
+  setRuns: (fn: (rs: Run[]) => Run[]) => void
+}) {
   const p = state.profile
   const t = computeTargets(p)
   const setProfile = (patch: Partial<Profile>) => update((s) => ({ ...s, profile: { ...s.profile, ...patch } }))
@@ -19,7 +34,8 @@ export default function SettingsTab({ state, update, replace }: { state: AppStat
   const [message, setMessage] = useState('')
 
   const exportData = () => {
-    const json = JSON.stringify(state)
+    // gồm cả buổi chạy (lưu riêng) để chuyển dữ liệu đầy đủ giữa các máy / link
+    const json = JSON.stringify({ ...state, draft: null, runs })
     setBackup(json)
     navigator.clipboard
       ?.writeText(json)
@@ -29,9 +45,16 @@ export default function SettingsTab({ state, update, replace }: { state: AppStat
 
   const importText = (txt: string) => {
     try {
-      const data = JSON.parse(txt) as AppState
+      const { runs: importedRuns, ...data } = JSON.parse(txt) as AppState & { runs?: Run[] }
       if (data.version !== 1 || !Array.isArray(data.logs)) throw new Error('bad')
       replace({ ...DEFAULT_STATE, ...data })
+      if (Array.isArray(importedRuns)) {
+        // gộp, không trùng id
+        setRuns((rs) => {
+          const ids = new Set(rs.map((r) => r.id))
+          return [...rs, ...importedRuns.filter((r) => !ids.has(r.id))].sort((a, b) => b.startedAt - a.startedAt)
+        })
+      }
       setMessage('Data restored.')
       setBackup('')
     } catch {
@@ -152,6 +175,8 @@ export default function SettingsTab({ state, update, replace }: { state: AppStat
         </ul>
       </section>
 
+      <AccountCard />
+
       <section className="card">
         <h2>Data</h2>
         <p className="muted small">Back up your data to move devices or avoid losing it.</p>
@@ -184,5 +209,99 @@ export default function SettingsTab({ state, update, replace }: { state: AppStat
         {message && <p className="small">{message}</p>}
       </section>
     </div>
+  )
+}
+
+/** Đăng nhập bằng mã email để đồng bộ bản web (chỉ hiện khi đã cấu hình Supabase) */
+function AccountCard() {
+  const { session, ready } = useAuth()
+  const { status } = useSyncStatus()
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  if (!supabaseConfigured || !ready) return null
+
+  if (session) {
+    return (
+      <section className="card">
+        <h2>Account & sync</h2>
+        <p className="small">
+          Signed in as <b>{session.user.email}</b>
+        </p>
+        {cloudInfo.notMember ? (
+          <p className="small warn-text">This email isn’t on the allowed list, so nothing is synced. Add it to the members table in Supabase.</p>
+        ) : (
+          <p className="small muted">
+            {status === 'synced' ? 'Your data is synced across devices.' : status === 'error' ? 'Sync failed — check your connection.' : 'Syncing…'}
+          </p>
+        )}
+        <button className="btn ghost small left" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </section>
+    )
+  }
+
+  const submitEmail = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setMsg('Enter a valid email address.')
+      return
+    }
+    setBusy(true)
+    setMsg('')
+    const err = await sendCode(email.trim())
+    setBusy(false)
+    if (err) setMsg(err)
+    else {
+      setStep('code')
+      setMsg('We emailed you a 6-digit code.')
+    }
+  }
+
+  const submitCode = async () => {
+    setBusy(true)
+    setMsg('')
+    const err = await verifyCode(email.trim(), code)
+    setBusy(false)
+    if (err) setMsg('That code didn’t work. Check it or request a new one.')
+    else location.reload()
+  }
+
+  return (
+    <section className="card">
+      <h2>Account & sync</h2>
+      <p className="muted small">Sign in to keep your data in sync across your devices and with people you share the app with.</p>
+      {step === 'email' ? (
+        <>
+          <input id="auth-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn primary" disabled={busy} onClick={() => void submitEmail()}>
+            {busy ? 'Sending…' : 'Send sign-in code'}
+          </button>
+        </>
+      ) : (
+        <>
+          <input
+            id="auth-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="6-digit code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+          />
+          <div className="row gap">
+            <button className="btn ghost grow" onClick={() => setStep('email')}>
+              Change email
+            </button>
+            <button className="btn primary grow" disabled={busy || code.length < 6} onClick={() => void submitCode()}>
+              {busy ? 'Checking…' : 'Sign in'}
+            </button>
+          </div>
+        </>
+      )}
+      {msg && <p className="small">{msg}</p>}
+    </section>
   )
 }

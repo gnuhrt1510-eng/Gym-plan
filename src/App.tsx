@@ -44,7 +44,7 @@ export default function App() {
               setTab('settings')
               window.scrollTo(0, 0)
             }} />}
-        {tab === 'settings' && <SettingsTab state={state} update={update} replace={setState} />}
+        {tab === 'settings' && <SettingsTab state={state} update={update} replace={setState} runs={runs} setRuns={setRuns} />}
       </main>
       <nav className="tabbar" aria-label="Navigation">
         <div className="tabbar-inner">
