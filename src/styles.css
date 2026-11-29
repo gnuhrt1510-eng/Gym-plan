@@ -2182,3 +2182,54 @@ textarea.meal-desc {
   padding-left: 12px;
   padding-right: 12px;
 }
+
+/* ---------- thanh ngày: số ngày trong vòng tròn ---------- */
+.week-strip {
+  gap: 4px;
+}
+.ws-day {
+  border: none;
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+  border-radius: 0;
+}
+.ws-dow {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.ws-num {
+  width: 100%;
+  max-width: 46px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 1.05rem;
+}
+.ws-day.is-today .ws-num {
+  border: 2px solid var(--accent);
+}
+.ws-day.is-today .ws-dow {
+  color: var(--accent);
+}
+.ws-day.sel {
+  background: transparent;
+  border: none;
+}
+.ws-day.sel .ws-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.ws-day.sel .ws-dow {
+  color: var(--text);
+}
+.ws-day.sel .ws-dot.plan {
+  background: var(--surface-3);
+}
+.ws-day.sel .ws-dot.done {
+  background: var(--accent);
+}
