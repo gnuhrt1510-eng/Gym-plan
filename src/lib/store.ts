@@ -4,27 +4,37 @@ import { byMonth, useCloudSync, type Chunks } from './cloud'
 
 const KEY = 'gymplan:v1'
 
+/** Tăng số này khi đổi lịch mặc định → máy/bản lưu cũ được chuyển sang lịch mới đúng 1 lần */
+export const PLAN_VERSION = 2
+
+/** Lịch 12/2026: Back · Chest · Legs, tập T2 T3 T4 T6 T7 */
+export function migratePlan(s: AppState, savedVersion: number | undefined): AppState {
+  if ((savedVersion ?? 1) >= PLAN_VERSION) return { ...s, planVersion: savedVersion }
+  return { ...s, programId: 'bcl', trainingDays: [0, 1, 2, 4, 5], planVersion: PLAN_VERSION }
+}
+
 export const DEFAULT_STATE: AppState = {
   version: 1,
   profile: { sex: 'male', age: 25, heightCm: 170, weightKg: 65, activity: 1.55, goal: 'bulk' },
-  programId: 'my4',
+  programId: 'bcl',
   progress: {},
   logs: [],
   draft: null,
   meals: {},
   foodLog: {},
   bodyWeights: [],
-  trainingDays: [0, 1, 3, 4],
+  trainingDays: [0, 1, 2, 4, 5],
+  planVersion: PLAN_VERSION,
 }
 
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULT_STATE
-    const saved = { ...DEFAULT_STATE, ...(JSON.parse(raw) as Partial<AppState>) }
+    const parsed = JSON.parse(raw) as Partial<AppState>
+    const saved = { ...DEFAULT_STATE, ...parsed }
     // Chưa tập buổi nào với chương trình mặc định cũ → chuyển sang chương trình 4 buổi
-    if (saved.logs.length === 0 && saved.programId === 'fullbody3') saved.programId = 'my4'
-    return saved
+    return migratePlan(saved, parsed.planVersion)
   } catch {
     return DEFAULT_STATE
   }
@@ -51,7 +61,7 @@ export function appFromChunks(c: Chunks): AppState {
     if (k.startsWith('food-')) Object.assign(foodLog, body.days as Record<string, FoodEntry[]>)
   }
   logs.sort((a, b) => a.finishedAt - b.finishedAt)
-  return { ...DEFAULT_STATE, ...core, draft: null, logs, foodLog }
+  return migratePlan({ ...DEFAULT_STATE, ...core, draft: null, logs, foodLog }, core.planVersion)
 }
 
 /** Máy này chưa có dữ liệu gì của người dùng */

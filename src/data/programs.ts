@@ -44,6 +44,31 @@ const ex = (exerciseId: string, sets: number, repsMin: number, repsMax: number, 
 
 export const PROGRAMS: Program[] = [
   {
+    id: 'bcl',
+    name: 'Back • Chest • Legs',
+    description: '5 days/week: Mon Back · Tue Chest · Wed Legs · Fri Back · Sat Chest (Thu, Sun rest).',
+    days: [
+      {
+        id: 'bcl-back',
+        name: 'Day 1: Back',
+        focus: 'Lats • Mid back • Biceps',
+        exercises: [ex('pullup', 3, 6, 10, 120), ex('pulldown', 3, 8, 12, 90), ex('cablerow', 3, 8, 12, 90), ex('curl', 3, 10, 12, 60)],
+      },
+      {
+        id: 'bcl-chest',
+        name: 'Day 2: Chest',
+        focus: 'Mid chest • Upper chest',
+        exercises: [ex('bench', 4, 6, 10, 150), ex('machine_incline', 3, 8, 12, 90), ex('fly', 3, 12, 15, 60)],
+      },
+      {
+        id: 'bcl-legs',
+        name: 'Day 3: Legs',
+        focus: 'Quads • Hamstrings • Calves',
+        exercises: [ex('legext', 3, 12, 15, 60), ex('legpress', 4, 8, 12, 120), ex('legcurl', 3, 10, 15, 60), ex('calf', 4, 12, 15, 60)],
+      },
+    ],
+  },
+  {
     id: 'my4',
     name: 'Chest • Back • Legs • Shoulders',
     description: '4 days/week (e.g. Mon – Tue – Thu – Fri), one main muscle group per day.',

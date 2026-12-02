@@ -220,3 +220,24 @@ describe('ước tính calo từ mô tả', () => {
     expect(estimateLocal('sầu riêng').unknown).toEqual(['sau rieng'])
   })
 })
+
+describe('lịch Back · Chest · Legs', () => {
+  it('xếp T2 Back, T3 Chest, T4 Legs, T6 Back, T7 Chest; T5 và CN nghỉ', async () => {
+    const { weekSchedule } = await import('../components/PlanOverview')
+    const { PROGRAM_MAP } = await import('../data/programs')
+    const sched = weekSchedule(PROGRAM_MAP.bcl, [0, 1, 2, 4, 5])
+    expect(sched.map((d) => d?.id ?? null)).toEqual(['bcl-back', 'bcl-chest', 'bcl-legs', null, 'bcl-back', 'bcl-chest', null])
+    expect(PROGRAM_MAP.bcl.days[0].exercises.map((e) => e.exerciseId)).toEqual(['pullup', 'pulldown', 'cablerow', 'curl'])
+    expect(PROGRAM_MAP.bcl.days[1].exercises.map((e) => e.exerciseId)).toEqual(['bench', 'machine_incline', 'fly'])
+  })
+
+  it('dữ liệu cũ (chương trình 4 buổi) được chuyển sang lịch mới đúng một lần', async () => {
+    const { appFromChunks, migratePlan, DEFAULT_STATE } = await import('./store')
+    const old = appFromChunks({ core: { ...DEFAULT_STATE, programId: 'my4', trainingDays: [0, 1, 3, 4], planVersion: undefined } as never })
+    expect(old.programId).toBe('bcl')
+    expect(old.trainingDays).toEqual([0, 1, 2, 4, 5])
+    // đã chuyển rồi mà người dùng tự đổi lại → giữ lựa chọn của họ
+    const chosen = migratePlan({ ...DEFAULT_STATE, programId: 'ppl', trainingDays: [0, 2, 4] }, 2)
+    expect(chosen.programId).toBe('ppl')
+  })
+})

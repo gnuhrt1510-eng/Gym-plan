@@ -150,4 +150,6 @@ export interface AppState {
   bodyWeights: BodyWeight[]
   /** các thứ đi tập trong tuần, 0 = Thứ Hai … 6 = Chủ nhật */
   trainingDays: number[]
+  /** phiên bản lịch tập mặc định đã áp dụng (dùng để chuyển lịch một lần) */
+  planVersion?: number
 }

@@ -2233,3 +2233,6 @@ textarea.meal-desc {
 .ws-day.sel .ws-dot.done {
   background: var(--accent);
 }
+.schedule li {
+  grid-template-columns: 96px 1fr 24px;
+}
