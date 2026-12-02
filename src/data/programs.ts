@@ -46,7 +46,7 @@ export const PROGRAMS: Program[] = [
   {
     id: 'bcl',
     name: 'Back • Chest • Legs',
-    description: '5 days/week: Mon Back · Tue Chest · Wed Legs · Fri Back · Sat Chest (Thu, Sun rest).',
+    description: '5 days/week: Mon Back · Tue Chest & shoulders · Wed Legs · Fri Back · Sat Chest & shoulders (Thu, Sun rest).',
     days: [
       {
         id: 'bcl-back',
@@ -57,8 +57,15 @@ export const PROGRAMS: Program[] = [
       {
         id: 'bcl-chest',
         name: 'Day 2: Chest',
-        focus: 'Mid chest • Upper chest',
-        exercises: [ex('bench', 4, 6, 10, 150), ex('machine_incline', 3, 8, 12, 90), ex('fly', 3, 12, 15, 60)],
+        focus: 'Chest • Shoulders • Triceps',
+        exercises: [
+          ex('bench', 4, 6, 10, 150),
+          ex('machine_incline', 3, 8, 12, 90),
+          ex('fly', 3, 12, 15, 60),
+          ex('db_ohp', 3, 8, 12, 90),
+          ex('lateral', 3, 12, 15, 60),
+          ex('pushdown', 3, 10, 15, 60),
+        ],
       },
       {
         id: 'bcl-legs',
