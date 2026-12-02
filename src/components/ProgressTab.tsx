@@ -52,6 +52,24 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
 
   const deleteLog = (id: string) => update((s) => ({ ...s, logs: s.logs.filter((l) => l.id !== id) }))
 
+  // sửa ngày / thời lượng buổi đã lưu (vd lỡ ghi vào hôm nay thay vì hôm qua)
+  const [editing, setEditing] = useState<{ id: string; date: string; minutes: string } | null>(null)
+  const saveEdit = () => {
+    if (!editing) return
+    const minutes = Math.max(1, Number(editing.minutes) || 1)
+    update((s) => ({
+      ...s,
+      logs: s.logs
+        .map((l) => {
+          if (l.id !== editing.id) return l
+          const end = editing.date === l.date ? l.finishedAt : new Date(`${editing.date}T18:00:00`).getTime()
+          return { ...l, date: editing.date, finishedAt: end, startedAt: end - minutes * 60000 }
+        })
+        .sort((a, b) => a.finishedAt - b.finishedAt),
+    }))
+    setEditing(null)
+  }
+
   return (
     <div className="stack">
       <header className="page-head">
@@ -143,9 +161,34 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
                     ✓ {done}/{total} sets · {mins} min · {l.changes.filter((c) => c.outcome === 'up').length} weight increases
                   </div>
                 </div>
-                <ConfirmButton className="btn ghost small" confirmLabel="Delete?" ariaLabel="Delete workout" onConfirm={() => deleteLog(l.id)}>
-                  ✕
-                </ConfirmButton>
+                <div className="row gap">
+                  <button className="btn ghost small" onClick={() => setEditing({ id: l.id, date: l.date, minutes: String(mins) })}>
+                    Edit
+                  </button>
+                  <ConfirmButton className="btn ghost small" confirmLabel="Delete?" ariaLabel="Delete workout" onConfirm={() => deleteLog(l.id)}>
+                    ✕
+                  </ConfirmButton>
+                </div>
+                {editing?.id === l.id && (
+                  <div className="log-edit">
+                    <label>
+                      <span className="small muted">Date</span>
+                      <input id={`edit-date-${l.id}`} type="date" max={today()} value={editing.date} onChange={(e) => e.target.value && setEditing({ ...editing, date: e.target.value })} />
+                    </label>
+                    <label>
+                      <span className="small muted">Duration (min)</span>
+                      <input id={`edit-min-${l.id}`} type="number" inputMode="numeric" min={1} value={editing.minutes} onChange={(e) => setEditing({ ...editing, minutes: e.target.value })} />
+                    </label>
+                    <div className="row gap">
+                      <button className="btn ghost small grow" onClick={() => setEditing(null)}>
+                        Cancel
+                      </button>
+                      <button className="btn primary small grow" onClick={saveEdit}>
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                )}
               </li>
             )
           })}
