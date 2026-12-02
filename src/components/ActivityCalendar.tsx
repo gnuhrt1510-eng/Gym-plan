@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { addDays, startOfWeek, toISODate, today } from '../lib/date'
+import { addDays, formatDate, startOfWeek, toISODate, today } from '../lib/date'
 import { formatKm, type Run } from '../lib/run'
 import { PROGRAM_MAP } from '../data/programs'
 import type { SessionLog } from '../types'
@@ -223,7 +223,7 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
       {picked && (
         <div className="day-detail">
           <b>
-            {Number(picked.slice(8))}/{Number(picked.slice(5, 7))}/{picked.slice(0, 4)}
+            {formatDate(picked)}, {picked.slice(0, 4)}
             {info && dayLevel(info) > 0 && <span className="muted"> · {formatMinutes(info.minutes)} total</span>}
           </b>
           {!info || dayLevel(info) === 0 ? (

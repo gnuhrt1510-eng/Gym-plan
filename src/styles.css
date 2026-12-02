@@ -2236,3 +2236,23 @@ textarea.meal-desc {
 .schedule li {
   grid-template-columns: 96px 1fr 24px;
 }
+
+/* ghi bù buổi tập */
+.week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.week-label {
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+.btn-start:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.card.backfill input {
+  width: 110px;
+}

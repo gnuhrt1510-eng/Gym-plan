@@ -87,6 +87,8 @@ export interface Draft {
   dayId: string
   startedAt: number
   exercises: ExerciseLog[]
+  /** ngày ghi buổi tập (ghi bù ngày đã qua); không có = hôm nay */
+  date?: string
 }
 
 export interface ProgressState {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EXERCISE_MAP, PROGRAM_MAP } from '../data/programs'
-import { addDays, startOfWeek, today } from '../lib/date'
+import { addDays, formatDate, startOfWeek, today } from '../lib/date'
 import { currentWeight, formatWeight, newExerciseLog, nextProgress } from '../lib/progression'
 import { uid, type Update } from '../lib/store'
 import type { AppState, Draft, ExerciseLog, Outcome, ProgramDay, ProgressChange, SessionLog } from '../types'
@@ -36,14 +36,16 @@ export default function WorkoutTab({ state, update }: Props) {
   const [view, setView] = useState<'today' | 'overview'>('today')
   const [selected, setSelected] = useState(today())
   const [pickedDayId, setPickedDayId] = useState<string | null>(null)
+  const [weekOffset, setWeekOffset] = useState(0)
 
   if (state.draft) {
     return <ActiveSession draft={state.draft} progress={state.progress} update={update} onFinish={(log) => setSummary(log)} />
   }
 
   const weekStart = startOfWeek(today())
+  const stripStart = addDays(weekStart, weekOffset * 7)
   const schedule = weekSchedule(program, state.trainingDays)
-  const selIdx = DOW.findIndex((_, i) => addDays(weekStart, i) === selected)
+  const selIdx = DOW.findIndex((_, i) => addDays(stripStart, i) === selected)
   const scheduled = selIdx >= 0 ? schedule[selIdx] : null
   const day = (pickedDayId && program.days.find((d) => d.id === pickedDayId)) || scheduled
   const loggedOnSelected = state.logs.filter((l) => l.date === selected)
@@ -70,6 +72,7 @@ export default function WorkoutTab({ state, update }: Props) {
         dayId: d.id,
         startedAt: Date.now(),
         exercises: d.exercises.map((pe) => newExerciseLog(pe, currentWeight(EXERCISE_MAP[pe.exerciseId], s.progress))),
+        ...(selected !== today() ? { date: selected } : {}),
       },
     }))
   }
@@ -77,6 +80,7 @@ export default function WorkoutTab({ state, update }: Props) {
   const groups = day ? [...new Set(day.exercises.map((pe) => EXERCISE_MAP[pe.exerciseId].group))] : []
   const totalSets = day ? day.exercises.reduce((n, e) => n + e.sets, 0) : 0
   const isToday = selected === today()
+  const isFuture = selected > today()
 
   return (
     <div className="stack">
@@ -97,9 +101,20 @@ export default function WorkoutTab({ state, update }: Props) {
         <PlanOverview state={state} update={update} />
       ) : (
         <>
+          <div className="week-nav">
+            <button className="btn round small-round" aria-label="Previous week" onClick={() => setWeekOffset((w) => w - 1)}>
+              ‹
+            </button>
+            <span className="week-label">
+              {weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' : `${formatDate(stripStart)} – ${formatDate(addDays(stripStart, 6)).replace(/^\w+, /, '')}`}
+            </span>
+            <button className="btn round small-round" aria-label="Next week" disabled={weekOffset >= 0} onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}>
+              ›
+            </button>
+          </div>
           <div className="week-strip">
             {DOW.map((d, i) => {
-              const date = addDays(weekStart, i)
+              const date = addDays(stripStart, i)
               const done = state.logs.some((l) => l.date === date)
               const train = !!schedule[i]
               return (
@@ -196,8 +211,8 @@ export default function WorkoutTab({ state, update }: Props) {
                   })}
                 </ul>
 
-                <button className="btn-start" onClick={() => start(day)}>
-                  <IconPlay size={18} /> Start workout
+                <button className="btn-start" onClick={() => start(day)} disabled={isFuture}>
+                  <IconPlay size={18} /> {isToday ? 'Start workout' : `Log workout for ${formatDate(selected)}`}
                 </button>
               </>
             )}
@@ -299,6 +314,9 @@ function ActiveSession({
   const timer = useRestTimer()
   const firstOpen = draft.exercises.findIndex((e) => !e.sets.every((s) => s.done))
   const [open, setOpen] = useState<number>(firstOpen === -1 ? 0 : firstOpen)
+  // ghi bù ngày đã qua: hỏi đã tập bao lâu (để bảng lịch tô đúng màu)
+  const backfillDate = draft.date && draft.date !== today() ? draft.date : null
+  const [backfillMin, setBackfillMin] = useState(() => String(dayMinutes(day)))
 
   const totalSets = draft.exercises.reduce((n, e) => n + e.sets.length, 0)
   const doneSets = draft.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
@@ -330,16 +348,21 @@ function ActiveSession({
     })
     const log: SessionLog = {
       id: uid(),
-      date: today(),
+      date: backfillDate ?? today(),
       programId: draft.programId,
       dayId: draft.dayId,
       dayName: day.name,
-      startedAt: draft.startedAt,
-      finishedAt: Date.now(),
+      ...(backfillDate
+        ? (() => {
+            // buổi ghi bù: đặt kết thúc lúc 18:00 ngày đó, bắt đầu lùi theo số phút đã nhập
+            const end = new Date(`${backfillDate}T18:00:00`).getTime()
+            return { startedAt: end - Math.max(1, Number(backfillMin) || dayMinutes(day)) * 60000, finishedAt: end }
+          })()
+        : { startedAt: draft.startedAt, finishedAt: Date.now() }),
       exercises: draft.exercises,
       changes,
     }
-    update((s) => ({ ...s, progress: { ...s.progress, ...nextState }, logs: [...s.logs, log], draft: null }))
+    update((s) => ({ ...s, progress: { ...s.progress, ...nextState }, logs: [...s.logs, log].sort((a, b) => a.finishedAt - b.finishedAt), draft: null }))
     timer.stop()
     onFinish(log)
   }
@@ -353,7 +376,7 @@ function ActiveSession({
     <div className="stack">
       <header className="session-head">
         <div>
-          <p className="eyebrow">In progress · {elapsed} min</p>
+          <p className="eyebrow">{backfillDate ? `Logging for ${formatDate(backfillDate)}` : `In progress · ${elapsed} min`}</p>
           <h1 className="display">{day.name.replace(/^Day \d+: /, '')}</h1>
         </div>
         <Ring value={pct} size={64} stroke={6}>
@@ -472,6 +495,16 @@ function ActiveSession({
           </section>
         )
       })}
+
+      {backfillDate && (
+        <label className="card backfill">
+          <span className="small">How long did this workout take?</span>
+          <span className="row gap">
+            <input id="backfill-min" type="number" inputMode="numeric" min={1} value={backfillMin} onChange={(e) => setBackfillMin(e.target.value)} />
+            <span className="muted">min</span>
+          </span>
+        </label>
+      )}
 
       <p className="muted small center">Missed reps? Edit the number before ticking. Hit the top of the range on every set → weight goes up next time.</p>
       <div className="row gap">
