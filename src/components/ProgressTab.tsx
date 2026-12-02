@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { EXERCISE_MAP } from '../data/programs'
+import { EXERCISE_MAP, PROGRAM_MAP } from '../data/programs'
 import { formatDate, startOfWeek, today } from '../lib/date'
 import { estimate1RM, logVolume } from '../lib/progression'
 import type { Update } from '../lib/store'
@@ -91,7 +91,15 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
         </div>
       </div>
 
-      <ActivityCalendar logs={state.logs} runs={runs} target={state.trainingDays.length} />
+      <ActivityCalendar
+        logs={state.logs}
+        runs={runs}
+        target={state.trainingDays.length}
+        program={PROGRAM_MAP[state.programId]}
+        trainingDays={state.trainingDays}
+        progress={state.progress}
+        onLogs={(fn) => update((s) => ({ ...s, logs: fn(s.logs) }))}
+      />
 
       <section className="card">
         <h2>Weight over time</h2>

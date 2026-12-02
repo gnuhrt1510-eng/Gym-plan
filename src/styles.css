@@ -2280,3 +2280,31 @@ textarea.meal-desc {
 .log-edit .row {
   grid-column: 1 / -1;
 }
+
+/* chi tiết ngày trên calendar */
+.dd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.day-detail li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.btn.tiny.wide {
+  width: auto;
+  padding: 0 10px;
+}
+.dd-days {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}

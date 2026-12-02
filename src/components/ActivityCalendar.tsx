@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react'
 import { addDays, formatDate, startOfWeek, toISODate, today } from '../lib/date'
 import { formatKm, type Run } from '../lib/run'
 import { PROGRAM_MAP } from '../data/programs'
-import type { SessionLog } from '../types'
+import type { Program, ProgressState, SessionLog } from '../types'
+import { quickLog, retime, sortLogs } from '../lib/logs'
+import { weekSchedule } from './PlanOverview'
+import { dayMinutes } from './WorkoutTab'
+import ConfirmButton from './ConfirmButton'
 
 /** Tên buổi theo chương trình hiện tại (lịch sử cũ có thể lưu tên tiếng Việt) */
 export function sessionName(l: SessionLog): string {
@@ -84,7 +88,24 @@ export function weekStreak(days: Map<string, DayInfo>, target: number, now = tod
   return streak
 }
 
-export default function ActivityCalendar({ logs, runs, target }: { logs: SessionLog[]; runs: Run[]; target: number }) {
+export default function ActivityCalendar({
+  logs,
+  runs,
+  target,
+  program,
+  trainingDays,
+  progress,
+  onLogs,
+}: {
+  logs: SessionLog[]
+  runs: Run[]
+  target: number
+  program: Program
+  trainingDays: number[]
+  progress: Record<string, ProgressState>
+  /** sửa danh sách buổi tập (tích tay / đổi ngày / xoá) */
+  onLogs: (fn: (logs: SessionLog[]) => SessionLog[]) => void
+}) {
   const days = useMemo(() => buildDays(logs, runs), [logs, runs])
   const now = today()
   const thisWeek = startOfWeek(now)
@@ -221,29 +242,19 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
       </div>
 
       {picked && (
-        <div className="day-detail">
-          <b>
-            {formatDate(picked)}, {picked.slice(0, 4)}
-            {info && dayLevel(info) > 0 && <span className="muted"> · {formatMinutes(info.minutes)} total</span>}
-          </b>
-          {!info || dayLevel(info) === 0 ? (
-            <span className="muted small">Rest day</span>
-          ) : (
-            <ul>
-              {info.sessions.map((s) => (
-                <li key={s.id}>
-                  <i className="g" /> {sessionName(s)} · {s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)} sets ·{' '}
-                  {formatMinutes(sessionMinutes(s, s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)))}
-                </li>
-              ))}
-              {info.runs.map((r) => (
-                <li key={r.id}>
-                  <i className="r" /> {r.title} · {formatKm(r.distanceM)} km · {formatMinutes(r.durationMs / 60000)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <DayDetail
+          key={picked}
+          date={picked}
+          info={info}
+          program={program}
+          trainingDays={trainingDays}
+          progress={progress}
+          onLogs={onLogs}
+          onMoved={(d) => {
+            setPicked(d)
+            setMonth(d.slice(0, 7))
+          }}
+        />
       )}
 
       <div className="legend-row small muted">
@@ -258,5 +269,133 @@ export default function ActivityCalendar({ logs, runs, target }: { logs: Session
         </span>
       </div>
     </section>
+  )
+}
+
+/** Chi tiết một ngày: xem, tích tay "đã tập", đổi ngày / thời lượng, xoá */
+function DayDetail({
+  date,
+  info,
+  program,
+  trainingDays,
+  progress,
+  onLogs,
+  onMoved,
+}: {
+  date: string
+  info: DayInfo | undefined
+  program: Program
+  trainingDays: number[]
+  progress: Record<string, ProgressState>
+  onLogs: (fn: (logs: SessionLog[]) => SessionLog[]) => void
+  onMoved: (date: string) => void
+}) {
+  const dow = (new Date(`${date}T12:00:00`).getDay() + 6) % 7
+  const scheduled = weekSchedule(program, trainingDays)[dow]
+  const [adding, setAdding] = useState<{ dayId: string; minutes: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; date: string; minutes: string } | null>(null)
+  const future = date > today()
+  const doneSets = (s: SessionLog) => s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)
+
+  const startAdd = () => {
+    const d = scheduled ?? program.days[0]
+    setAdding({ dayId: d.id, minutes: String(dayMinutes(d)) })
+  }
+  const saveAdd = () => {
+    if (!adding) return
+    const d = program.days.find((x) => x.id === adding.dayId) ?? program.days[0]
+    onLogs((ls) => sortLogs([...ls, quickLog(program, d, date, Number(adding.minutes) || dayMinutes(d), progress)]))
+    setAdding(null)
+  }
+  const saveEdit = () => {
+    if (!editing) return
+    onLogs((ls) => sortLogs(ls.map((l) => (l.id === editing.id ? retime(l, editing.date, Number(editing.minutes) || 1) : l))))
+    if (editing.date !== date) onMoved(editing.date)
+    setEditing(null)
+  }
+
+  return (
+    <div className="day-detail">
+      <b>
+        {formatDate(date)}, {date.slice(0, 4)}
+        {info && dayLevel(info) > 0 && <span className="muted"> · {formatMinutes(info.minutes)} total</span>}
+      </b>
+      {(!info || dayLevel(info) === 0) && <span className="muted small">{future ? 'Upcoming' : 'Rest day'}</span>}
+      {info && dayLevel(info) > 0 && (
+        <ul>
+          {info.sessions.map((s) => (
+            <li key={s.id}>
+              <div className="dd-row">
+                <span>
+                  <i className="g" /> {sessionName(s)} · {doneSets(s)} sets · {formatMinutes(sessionMinutes(s, doneSets(s)))}
+                </span>
+                <span className="row gap">
+                  <button className="btn ghost tiny wide" onClick={() => setEditing({ id: s.id, date: s.date, minutes: String(Math.round(sessionMinutes(s, doneSets(s)))) })}>
+                    Edit
+                  </button>
+                  <ConfirmButton className="btn ghost tiny" confirmLabel="Delete" ariaLabel="Delete workout" onConfirm={() => onLogs((ls) => ls.filter((l) => l.id !== s.id))}>
+                    ✕
+                  </ConfirmButton>
+                </span>
+              </div>
+              {editing?.id === s.id && (
+                <div className="log-edit">
+                  <label>
+                    <span className="small muted">Date</span>
+                    <input id={`cal-date-${s.id}`} type="date" max={today()} value={editing.date} onChange={(e) => e.target.value && setEditing({ ...editing, date: e.target.value })} />
+                  </label>
+                  <label>
+                    <span className="small muted">Duration (min)</span>
+                    <input id={`cal-min-${s.id}`} type="number" inputMode="numeric" min={1} value={editing.minutes} onChange={(e) => setEditing({ ...editing, minutes: e.target.value })} />
+                  </label>
+                  <div className="row gap">
+                    <button className="btn ghost small grow" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
+                    <button className="btn primary small grow" onClick={saveEdit}>
+                      Save
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+          {info.runs.map((r) => (
+            <li key={r.id}>
+              <i className="r" /> {r.title} · {formatKm(r.distanceM)} km · {formatMinutes(r.durationMs / 60000)}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!future &&
+        (adding ? (
+          <div className="log-edit">
+            <div className="dd-days">
+              {program.days.map((d) => (
+                <button key={d.id} className={`chip ${adding.dayId === d.id ? 'on' : ''}`} onClick={() => setAdding({ dayId: d.id, minutes: String(dayMinutes(d)) })}>
+                  {d.name.replace(/^Day \d+: /, '')}
+                </button>
+              ))}
+            </div>
+            <label>
+              <span className="small muted">Duration (min)</span>
+              <input id="cal-add-min" type="number" inputMode="numeric" min={1} value={adding.minutes} onChange={(e) => setAdding({ ...adding, minutes: e.target.value })} />
+            </label>
+            <div className="row gap">
+              <button className="btn ghost small grow" onClick={() => setAdding(null)}>
+                Cancel
+              </button>
+              <button className="btn primary small grow" onClick={saveAdd}>
+                Save
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn small left" onClick={startAdd}>
+            + Mark as trained
+          </button>
+        ))}
+    </div>
   )
 }
