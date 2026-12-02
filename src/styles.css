@@ -2308,3 +2308,8 @@ textarea.meal-desc {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
+
+.seg.small-seg button {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}

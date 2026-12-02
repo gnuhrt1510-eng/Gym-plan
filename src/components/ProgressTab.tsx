@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { EXERCISE_MAP, PROGRAM_MAP } from '../data/programs'
-import { formatDate, startOfWeek, today } from '../lib/date'
+import { addDays, formatDate, startOfWeek, today } from '../lib/date'
+import { totalMacros, verdict } from '../lib/foodlog'
+import { computeTargets } from '../lib/nutrition'
 import { estimate1RM, logVolume } from '../lib/progression'
 import type { Update } from '../lib/store'
 import type { AppState } from '../types'
@@ -153,6 +155,8 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
         <LineChart series={[{ name: 'Body weight', className: 's3', points: state.bodyWeights.map((b) => ({ label: short(b.date), value: b.kg })) }]} />
       </section>
 
+      <CaloriesCard state={state} />
+
       <section className="card">
         <h2>Workout history</h2>
         {state.logs.length === 0 && <p className="muted small">No workouts yet.</p>}
@@ -203,5 +207,63 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
         </ul>
       </section>
     </div>
+  )
+}
+
+/** Calo ăn mỗi ngày (từ nhật ký ăn) so với mục tiêu */
+function CaloriesCard({ state }: { state: AppState }) {
+  const [range, setRange] = useState<7 | 30>(7)
+  const targets = computeTargets(state.profile)
+  const days = Array.from({ length: range }, (_, i) => addDays(today(), i - range + 1))
+  const logged = days
+    .filter((d) => (state.foodLog[d]?.length ?? 0) > 0)
+    .map((d) => ({ date: d, ...totalMacros(state.foodLog[d]) }))
+  const avg = logged.length ? logged.reduce((n, x) => n + x.kcal, 0) / logged.length : 0
+  const avgProtein = logged.length ? logged.reduce((n, x) => n + x.protein, 0) / logged.length : 0
+  const onTarget = logged.filter((x) => verdict(x.kcal, targets.kcal).status === 'ok').length
+  const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
+
+  return (
+    <section className="card">
+      <div className="row between">
+        <h2>Daily calories</h2>
+        <div className="seg small-seg">
+          {([7, 30] as const).map((r) => (
+            <button key={r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>
+              {r} days
+            </button>
+          ))}
+        </div>
+      </div>
+      {logged.length === 0 ? (
+        <p className="muted small">No meals logged in the last {range} days. Log meals in the Food tab to see this chart.</p>
+      ) : (
+        <>
+          <LineChart
+            unit="kcal"
+            series={[
+              { name: 'Eaten', className: 's1', points: logged.map((x) => ({ label: short(x.date), value: Math.round(x.kcal) })) },
+              { name: `Target ${fmt(targets.kcal)}`, className: 's2', points: logged.map((x) => ({ label: short(x.date), value: targets.kcal })) },
+            ]}
+          />
+          <div className="stats">
+            <div className="stat">
+              <b>{fmt(avg)}</b>
+              <span>avg kcal/day</span>
+            </div>
+            <div className="stat">
+              <b>{fmt(avgProtein)}g</b>
+              <span>avg protein</span>
+            </div>
+            <div className="stat">
+              <b>
+                {onTarget}/{logged.length}
+              </b>
+              <span>days on target</span>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
