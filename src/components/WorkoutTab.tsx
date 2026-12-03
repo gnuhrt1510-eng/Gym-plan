@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { EXERCISE_MAP, PROGRAM_MAP } from '../data/programs'
 import { addDays, formatDate, startOfWeek, today } from '../lib/date'
-import { currentWeight, formatWeight, newExerciseLog, nextProgress } from '../lib/progression'
+import { currentWeight, finalizeLog, formatWeight, newExerciseLog, nextProgress } from '../lib/progression'
 import { uid, type Update } from '../lib/store'
 import type { AppState, Draft, ExerciseLog, Outcome, ProgramDay, ProgressChange, SessionLog } from '../types'
 import ConfirmButton from './ConfirmButton'
@@ -341,7 +341,9 @@ function ActiveSession({
 
   const finish = () => {
     const nextState = { ...progress }
-    const changes = draft.exercises.map((e) => {
+    // chốt tạ thật của từng set; set nặng nhất đã làm là mức tạ dùng để tính tăng tạ
+    const finalized = draft.exercises.map(finalizeLog)
+    const changes = finalized.map((e) => {
       const { state: next, outcome } = nextProgress(e, EXERCISE_MAP[e.exerciseId], nextState[e.exerciseId])
       nextState[e.exerciseId] = next
       return { exerciseId: e.exerciseId, from: e.weight, to: next.weight, outcome }
@@ -359,7 +361,7 @@ function ActiveSession({
             return { startedAt: end - Math.max(1, Number(backfillMin) || dayMinutes(day)) * 60000, finishedAt: end }
           })()
         : { startedAt: draft.startedAt, finishedAt: Date.now() }),
-      exercises: draft.exercises,
+      exercises: finalized,
       changes,
     }
     update((s) => ({ ...s, progress: { ...s.progress, ...nextState }, logs: [...s.logs, log].sort((a, b) => a.finishedAt - b.finishedAt), draft: null }))
@@ -463,6 +465,7 @@ function ActiveSession({
             <div className="set-list">
               <div className="set-list-head small muted">
                 <span>Set checklist</span>
+                <span className="muted small">kg · reps</span>
                 <span className="num">
                   {done} / {e.sets.length}
                 </span>
@@ -473,6 +476,26 @@ function ActiveSession({
                     {st.done && <IconCheck size={18} />}
                   </button>
                   <span className="set-no">Set {k + 1}</span>
+                  <label className={`set-kg ${st.weight !== undefined && st.weight !== e.weight ? 'custom' : ''}`}>
+                    <input
+                      id={`kg-${i}-${k}`}
+                      type="number"
+                      inputMode="decimal"
+                      step="0.5"
+                      min={0}
+                      aria-label={`Set ${k + 1} weight`}
+                      value={st.weight ?? e.weight}
+                      onChange={(ev) => {
+                        const v = Math.max(0, Number(ev.target.value) || 0)
+                        editExercise(i, (x) => ({
+                          ...x,
+                          // bằng tạ chung thì bỏ tạ riêng → set đó đi theo ô tạ chung
+                          sets: x.sets.map((s2, j) => (j === k ? { ...s2, weight: v === x.weight ? undefined : v } : s2)),
+                        }))
+                      }}
+                    />
+                    <span>kg</span>
+                  </label>
                   <label className="reps">
                     <input
                       id={`reps-${i}-${k}`}

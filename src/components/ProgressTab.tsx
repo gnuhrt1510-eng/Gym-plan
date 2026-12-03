@@ -3,7 +3,7 @@ import { EXERCISE_MAP, PROGRAM_MAP } from '../data/programs'
 import { addDays, formatDate, startOfWeek, today } from '../lib/date'
 import { totalMacros, verdict } from '../lib/foodlog'
 import { computeTargets } from '../lib/nutrition'
-import { estimate1RM, logVolume } from '../lib/progression'
+import { best1RM, logVolume, setWeight } from '../lib/progression'
 import type { Update } from '../lib/store'
 import type { AppState } from '../types'
 import ConfirmButton from './ConfirmButton'
@@ -31,8 +31,13 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
     l.exercises
       .filter((e) => e.exerciseId === exId && e.sets.some((s) => s.done))
       .map((e) => {
-        const best = Math.max(...e.sets.filter((s) => s.done).map((s) => s.reps))
-        return { date: l.date, weight: e.weight, reps: e.sets.map((s) => (s.done ? s.reps : 0)), oneRM: estimate1RM(e.weight, best) }
+        const done = e.sets.filter((s) => s.done)
+        const weights = done.map((s) => setWeight(e, s))
+        const top = Math.max(...weights)
+        // cùng một mức tạ → chỉ ghi số rep; khác nhau → "40×8 · 37.5×8"
+        const sameWeight = weights.every((w) => w === top)
+        const sets = e.sets.map((s) => (!s.done ? '0' : sameWeight ? String(s.reps) : `${setWeight(e, s)}×${s.reps}`))
+        return { date: l.date, weight: top, reps: sets, oneRM: best1RM(e) }
       }),
   )
 
@@ -127,7 +132,7 @@ export default function ProgressTab({ state, update, runs }: { state: AppState; 
                 <tr>
                   <th>Date</th>
                   <th>Weight</th>
-                  <th>Reps per set</th>
+                  <th>Sets (kg×reps)</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,4 +1,4 @@
-import type { ExerciseDef, ExerciseLog, Outcome, PlanExercise, ProgressState } from '../types'
+import type { ExerciseDef, ExerciseLog, SetLog, Outcome, PlanExercise, ProgressState } from '../types'
 
 /** Số buổi liên tiếp không đạt rep tối thiểu trước khi giảm tạ */
 export const STALL_LIMIT = 3
@@ -65,6 +65,24 @@ export function estimate1RM(weight: number, reps: number): number {
   return weight * (1 + reps / 30)
 }
 
+/** Tạ thực tế của một set (tạ riêng hoặc tạ chung của bài) */
+export function setWeight(log: ExerciseLog, set: SetLog): number {
+  return set.weight ?? log.weight
+}
+
 export function logVolume(log: ExerciseLog): number {
-  return log.sets.filter((s) => s.done).reduce((sum, s) => sum + s.reps * log.weight, 0)
+  return log.sets.filter((s) => s.done).reduce((sum, s) => sum + s.reps * setWeight(log, s), 0)
+}
+
+/** Ghi tạ cụ thể vào từng set và lấy set nặng nhất đã làm làm mức tạ của bài (dùng để tính tăng tạ) */
+export function finalizeLog(log: ExerciseLog): ExerciseLog {
+  const sets = log.sets.map((s) => ({ ...s, weight: setWeight(log, s) }))
+  const done = sets.filter((s) => s.done)
+  const top = done.length ? Math.max(...done.map((s) => s.weight)) : log.weight
+  return { ...log, weight: top, sets }
+}
+
+/** 1RM ước tính tốt nhất trong các set đã làm */
+export function best1RM(log: ExerciseLog): number {
+  return Math.max(0, ...log.sets.filter((s) => s.done).map((s) => estimate1RM(setWeight(log, s), s.reps)))
 }

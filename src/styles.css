@@ -2313,3 +2313,33 @@ textarea.meal-desc {
   padding: 6px 12px;
   font-size: 0.85rem;
 }
+
+/* tạ riêng từng set */
+.set-row {
+  grid-template-columns: 36px 44px 1fr 1fr;
+  gap: 8px;
+}
+.set-kg,
+.reps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  min-width: 0;
+}
+.set-kg input,
+.reps input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  padding: 8px 4px;
+  background: var(--surface-3);
+}
+.set-kg.custom input {
+  outline: 1.5px solid var(--warn);
+  outline-offset: -1.5px;
+}
+.set-list-head {
+  gap: 8px;
+}

@@ -50,6 +50,8 @@ export interface Program {
 export interface SetLog {
   reps: number
   done: boolean
+  /** tạ riêng của set này; không có = dùng mức tạ chung của bài */
+  weight?: number
 }
 
 export interface ExerciseLog {

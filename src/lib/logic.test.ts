@@ -242,3 +242,20 @@ describe('lịch Back · Chest · Legs', () => {
     expect(chosen.programId).toBe('ppl')
   })
 })
+
+describe('tạ riêng từng set', () => {
+  it('chốt tạ từng set, tăng tạ theo set nặng nhất, khối lượng theo tạ thật', async () => {
+    const { newExerciseLog, finalizeLog, logVolume, nextProgress, best1RM } = await import('./progression')
+    const { EXERCISE_MAP } = await import('../data/programs')
+    const log = newExerciseLog({ exerciseId: 'bench', sets: 3, repsMin: 6, repsMax: 10, restSec: 90 }, 40)
+    log.sets[1].weight = 37.5
+    log.sets[2].weight = 35
+    log.sets.forEach((s) => (s.done = true))
+    expect(logVolume(log)).toBe(10 * 40 + 10 * 37.5 + 10 * 35)
+    const fin = finalizeLog(log)
+    expect(fin.sets.map((s) => s.weight)).toEqual([40, 37.5, 35])
+    expect(fin.weight).toBe(40)
+    expect(nextProgress(fin, EXERCISE_MAP.bench).state.weight).toBe(42.5)
+    expect(best1RM(fin)).toBeCloseTo(40 * (1 + 10 / 30), 5)
+  })
+})
