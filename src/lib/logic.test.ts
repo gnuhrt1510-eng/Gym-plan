@@ -259,3 +259,15 @@ describe('tạ riêng từng set', () => {
     expect(best1RM(fin)).toBeCloseTo(40 * (1 + 10 / 30), 5)
   })
 })
+
+describe('streak 4 ngày/tuần', () => {
+  it('tuần trước 4 ngày → streak 1 dù lịch có 5 ngày', async () => {
+    const { buildDays, weekStreak, STREAK_DAYS } = await import('../components/ActivityCalendar')
+    const log = (date: string) => ({ id: date, date, programId: 'bcl', dayId: 'bcl-back', dayName: 'x', startedAt: 0, finishedAt: 3600000, changes: [],
+      exercises: [{ exerciseId: 'bench', weight: 40, repsMin: 6, repsMax: 10, restSec: 90, sets: [{ reps: 8, done: true }] }] })
+    const days = buildDays(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-27', '2026-11-30'].map(log), [])
+    expect(STREAK_DAYS).toBe(4)
+    expect(weekStreak(days, Math.min(STREAK_DAYS, 5), '2026-12-02')).toBe(1)
+    expect(weekStreak(days, 5, '2026-12-02')).toBe(0)
+  })
+})

@@ -72,6 +72,9 @@ export function buildDays(logs: SessionLog[], runs: Run[]): Map<string, DayInfo>
 }
 
 /** Số tuần liên tiếp (tính đến tuần trước, cộng tuần này nếu đã đạt) đạt mục tiêu số buổi */
+/** Số ngày tập tối thiểu mỗi tuần để giữ streak */
+export const STREAK_DAYS = 4
+
 export function weekStreak(days: Map<string, DayInfo>, target: number, now = today()): number {
   const count = (weekStart: string) => {
     let n = 0
@@ -115,16 +118,20 @@ export default function ActivityCalendar({
   const [picked, setPicked] = useState<string | null>(null)
 
   const weekCount = DOW.reduce((n, _, i) => n + (dayLevel(days.get(addDays(thisWeek, i))) > 0 ? 1 : 0), 0)
-  const streak = weekStreak(days, Math.max(1, target), now)
+  // streak: tuần có ít nhất 4 ngày tập (hoặc số ngày trong lịch nếu lịch ít hơn 4)
+  const streakTarget = Math.max(1, Math.min(STREAK_DAYS, target))
+  const streak = weekStreak(days, streakTarget, now)
+  const toKeep = Math.max(0, streakTarget - weekCount)
   const monthDays = [...days.keys()].filter((d) => d.startsWith(month) && dayLevel(days.get(d)) > 0).length
 
   // nhãn tháng phía trên cột đầu tiên của mỗi tháng
   const monthLabels: { col: number; label: string }[] = []
+  // gắn nhãn tháng vào cột (tuần) chứa ngày mùng 1 của tháng đó
   for (let w = 0; w < WEEKS; w++) {
-    const d = addDays(gridStart, w * 7)
-    const m = Number(d.slice(5, 7)) - 1
-    const prev = w === 0 ? -1 : Number(addDays(gridStart, (w - 1) * 7).slice(5, 7)) - 1
-    if (m !== prev && (w > 0 || Number(d.slice(8)) <= 7)) monthLabels.push({ col: w, label: MONTHS[m] })
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(gridStart, w * 7 + i)
+      if (d.slice(8) === '01') monthLabels.push({ col: w, label: MONTHS[Number(d.slice(5, 7)) - 1] })
+    }
   }
 
   // lịch tháng
@@ -154,7 +161,11 @@ export default function ActivityCalendar({
       <div className="heat-wrap">
         <div className="heat-months" style={{ gridTemplateColumns: `repeat(${WEEKS}, 1fr)` }}>
           {monthLabels.map((ml) => (
-            <span key={ml.col} style={{ gridColumn: `${ml.col + 1} / span 3` }}>
+            <span
+              key={ml.col}
+              // nhãn sát mép phải: canh phải để không bị cắt
+              style={ml.col + 3 > WEEKS ? { gridColumn: `${WEEKS - 2} / span 3`, textAlign: 'right' } : { gridColumn: `${ml.col + 1} / span 3` }}
+            >
               {ml.label}
             </span>
           ))}
@@ -192,10 +203,16 @@ export default function ActivityCalendar({
           sessions this week
         </span>
         <span className="chip-stat">
-          🔥 <b className="num">{streak}</b>-week streak
+          🔥 <b className="num">{streak}</b>-week streak <span className="muted">({streakTarget}+ days/week)</span>
+          {toKeep > 0 && (
+            <span className="muted">
+              {' '}
+              · {toKeep} more this week
+            </span>
+          )}
         </span>
         <span className="chip-stat">
-          <b className="num">{monthDays}</b> training days in {MONTHS_LONG[m - 1]}
+          <b className="num">{monthDays}</b> training day{monthDays === 1 ? "" : "s"} in {MONTHS_LONG[m - 1]}
         </span>
       </div>
 
