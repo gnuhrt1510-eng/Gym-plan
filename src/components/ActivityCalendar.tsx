@@ -72,6 +72,19 @@ export function buildDays(logs: SessionLog[], runs: Run[]): Map<string, DayInfo>
 }
 
 /** Số tuần liên tiếp (tính đến tuần trước, cộng tuần này nếu đã đạt) đạt mục tiêu số buổi */
+/**
+ * Cột đầu của bảng ô vuông: tuần có hoạt động đầu tiên (hoặc đầu tháng này nếu sớm hơn),
+ * để người mới thấy bảng bắt đầu từ bên trái. Lịch sử dài hơn WEEKS tuần thì trượt cho tuần này nằm ở cột cuối.
+ */
+export function heatmapStart(days: Map<string, unknown>, now = today()): string {
+  const thisWeek = startOfWeek(now)
+  const first = [...days.keys()].sort()[0]
+  const monthStart = `${now.slice(0, 7)}-01`
+  const anchor = startOfWeek(first && first < monthStart ? first : monthStart)
+  const latest = addDays(thisWeek, -(WEEKS - 1) * 7)
+  return anchor < latest ? latest : anchor
+}
+
 /** Số ngày tập tối thiểu mỗi tuần để giữ streak */
 export const STREAK_DAYS = 4
 
@@ -112,7 +125,7 @@ export default function ActivityCalendar({
   const days = useMemo(() => buildDays(logs, runs), [logs, runs])
   const now = today()
   const thisWeek = startOfWeek(now)
-  const gridStart = addDays(thisWeek, -(WEEKS - 1) * 7)
+  const gridStart = heatmapStart(days, now)
 
   const [month, setMonth] = useState(() => now.slice(0, 7))
   const [picked, setPicked] = useState<string | null>(null)

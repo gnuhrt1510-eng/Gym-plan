@@ -271,3 +271,13 @@ describe('streak 4 ngày/tuần', () => {
     expect(weekStreak(days, 5, '2026-12-02')).toBe(0)
   })
 })
+
+describe('bảng ô vuông bắt đầu từ bên trái', () => {
+  it('người mới: bắt đầu từ tuần chứa ngày 1 của tháng; lịch sử dài: tuần này ở cột cuối', async () => {
+    const { heatmapStart } = await import('../components/ActivityCalendar')
+    expect(heatmapStart(new Map([['2026-12-01', {}]]), '2026-12-03')).toBe('2026-11-30')
+    expect(heatmapStart(new Map(), '2026-12-03')).toBe('2026-11-30')
+    // có buổi từ tháng 6 → quá 20 tuần → trượt: cột đầu = tuần này - 19 tuần
+    expect(heatmapStart(new Map([['2026-06-01', {}]]), '2026-12-03')).toBe('2026-07-20')
+  })
+})

@@ -2343,3 +2343,9 @@ textarea.meal-desc {
 .set-list-head {
   gap: 8px;
 }
+
+/* ô tương lai: mờ, để bảng trông đầy đủ khi mới bắt đầu */
+.hc.future {
+  background: var(--surface-3);
+  opacity: 0.35;
+}
