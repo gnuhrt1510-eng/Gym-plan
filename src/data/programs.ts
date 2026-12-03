@@ -70,8 +70,14 @@ export const PROGRAMS: Program[] = [
       {
         id: 'bcl-legs',
         name: 'Day 3: Legs',
-        focus: 'Quads • Hamstrings • Calves',
-        exercises: [ex('legext', 3, 12, 15, 60), ex('legpress', 4, 8, 12, 120), ex('legcurl', 3, 10, 15, 60), ex('calf', 4, 12, 15, 60)],
+        focus: 'Quads • Hamstrings • Calves • Abs',
+        exercises: [
+          ex('squat', 4, 6, 10, 150),
+          ex('legpress', 3, 8, 12, 120),
+          ex('legcurl', 3, 10, 15, 60),
+          ex('calf', 4, 12, 15, 60),
+          ex('abs', 3, 12, 15, 60),
+        ],
       },
     ],
   },

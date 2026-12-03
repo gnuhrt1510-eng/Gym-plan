@@ -229,6 +229,7 @@ describe('lịch Back · Chest · Legs', () => {
     expect(sched.map((d) => d?.id ?? null)).toEqual(['bcl-back', 'bcl-chest', 'bcl-legs', null, 'bcl-back', 'bcl-chest', null])
     expect(PROGRAM_MAP.bcl.days[0].exercises.map((e) => e.exerciseId)).toEqual(['pullup', 'pulldown', 'cablerow', 'curl'])
     expect(PROGRAM_MAP.bcl.days[1].exercises.map((e) => e.exerciseId)).toEqual(['bench', 'machine_incline', 'fly', 'db_ohp', 'lateral', 'pushdown'])
+    expect(PROGRAM_MAP.bcl.days[2].exercises.map((e) => e.exerciseId)).toEqual(['squat', 'legpress', 'legcurl', 'calf', 'abs'])
   })
 
   it('dữ liệu cũ (chương trình 4 buổi) được chuyển sang lịch mới đúng một lần', async () => {
