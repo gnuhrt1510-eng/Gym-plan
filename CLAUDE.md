@@ -23,7 +23,9 @@ node scripts/bundle-artifact.cjs out.html   # gộp dist/ thành 1 file HTML (d�
 ## Nơi chạy app
 
 1. **Web chính:** https://gnuhrt1510-eng.github.io/Gym-plan/ — GitHub Actions build & deploy mỗi lần push.
-   Đồng bộ dữ liệu qua **Supabase** khi người dùng đăng nhập bằng mã email (Settings → Account & sync).
+   Đồng bộ dữ liệu: ưu tiên **GitHub** (Settings → GitHub sync, nhập fine-grained token Contents: Read & write;
+   dữ liệu là file JSON trong `gym-data/` của nhánh **`gym-data`** — repo công khai, chủ repo đã đồng ý; `src/lib/github.ts`).
+   Hoặc **Supabase** khi đăng nhập bằng mã email (Settings → Account & sync).
    Cần repo variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`; SQL thiết lập ở `docs/supabase-setup.sql`
    (bảng `docs` + danh sách email `members`, RLS). Chưa có biến thì app chỉ lưu trong trình duyệt.
 2. **Claude artifact (cũ):** bản 1 file do `scripts/bundle-artifact.cjs` tạo, khai báo capabilities

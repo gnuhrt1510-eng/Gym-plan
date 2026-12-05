@@ -8,6 +8,7 @@ import type { AppState, Goal, Profile } from '../types'
 import type { Run } from '../lib/run'
 import { cloudInfo, useSyncStatus } from '../lib/cloud'
 import { sendCode, signOut, supabaseConfigured, useAuth, verifyCode } from '../lib/supabase'
+import { connectGithub, DATA_BRANCH, DEFAULT_REPO, getGhConfig, setGhConfig } from '../lib/github'
 
 export default function SettingsTab({
   state,
@@ -175,7 +176,8 @@ export default function SettingsTab({
         </ul>
       </section>
 
-      <AccountCard />
+      <GithubCard />
+      {!getGhConfig() && <AccountCard />}
 
       <section className="card">
         <h2>Data</h2>
@@ -302,6 +304,74 @@ function AccountCard() {
         </>
       )}
       {msg && <p className="small">{msg}</p>}
+    </section>
+  )
+}
+
+/** Đồng bộ dữ liệu lên GitHub bằng mã truy cập (chỉ ở bản web; trong Claude dùng kho của Claude) */
+function GithubCard() {
+  const inClaude = !!(window as unknown as { claude?: unknown }).claude
+  const cfg = getGhConfig()
+  const { status } = useSyncStatus()
+  const [token, setToken] = useState('')
+  const [repo, setRepo] = useState(DEFAULT_REPO)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  if (inClaude) return null
+
+  if (cfg) {
+    return (
+      <section className="card">
+        <h2>GitHub sync</h2>
+        <p className="small">
+          Saving to <b>{cfg.repo}</b> · branch <b>{cfg.branch}</b> · folder <b>gym-data/</b>
+        </p>
+        <p className="small muted">
+          {status === 'synced' ? 'Your data is saved on GitHub. Open the app on another device and connect the same way to see it.' : status === 'error' ? 'Couldn’t save to GitHub — check your connection or token.' : 'Syncing…'}
+        </p>
+        <ConfirmButton
+          className="btn ghost small left"
+          confirmLabel="Tap again to disconnect"
+          onConfirm={() => {
+            setGhConfig(null)
+            location.reload()
+          }}
+        >
+          Disconnect this device
+        </ConfirmButton>
+      </section>
+    )
+  }
+
+  const connect = async () => {
+    const c = { token: token.trim(), repo: repo.trim(), branch: DATA_BRANCH }
+    if (!c.token) return setMsg('Paste your GitHub token first.')
+    setBusy(true)
+    setMsg('')
+    const err = await connectGithub(c)
+    setBusy(false)
+    if (err) return setMsg(err)
+    setGhConfig(c)
+    location.reload()
+  }
+
+  return (
+    <section className="card">
+      <h2>GitHub sync</h2>
+      <p className="muted small">
+        Save all your data (workouts, food, body weight, runs) to your GitHub repo and use it on any device. Create a token once:{' '}
+        <a className="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
+          new fine-grained token
+        </a>{' '}
+        → Repository access: <b>Only select repositories → {repo || DEFAULT_REPO}</b> → Permissions: <b>Contents: Read and write</b> → Generate.
+      </p>
+      <input id="gh-token" type="password" autoComplete="off" placeholder="github_pat_…" value={token} onChange={(e) => setToken(e.target.value)} />
+      <input id="gh-repo" placeholder="owner/repo" value={repo} onChange={(e) => setRepo(e.target.value)} />
+      <button className="btn primary" disabled={busy} onClick={() => void connect()}>
+        {busy ? 'Connecting…' : 'Connect'}
+      </button>
+      {msg && <p className="small warn-text">{msg}</p>}
+      <p className="muted small">The token is stored only on this device. Data goes to the “{DATA_BRANCH}” branch, so it won’t redeploy the app.</p>
     </section>
   )
 }

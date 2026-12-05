@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { currentSession, isMember, sb, supabaseCollection } from './supabase'
+import { getGhConfig, githubCollection } from './github'
 
 /**
  * Đồng bộ dữ liệu lên kho DÙNG CHUNG của link Claude (capability `db`).
@@ -32,14 +33,20 @@ interface Cloud {
 let cloudPromise: Promise<Cloud | null> | null = null
 
 /** Đang đồng bộ qua đâu (để hiện ở Cài đặt) */
-export const cloudInfo: { mode: 'none' | 'claude' | 'supabase'; notMember: boolean } = { mode: 'none', notMember: false }
+export const cloudInfo: { mode: 'none' | 'claude' | 'supabase' | 'github'; notMember: boolean } = { mode: 'none', notMember: false }
 
 function getCloud(): Promise<Cloud | null> {
   if (cloudPromise) return cloudPromise
   cloudPromise = (async () => {
     const claude = (window as unknown as ClaudeWin).claude
     if (!claude?.use) {
-      // Bản web: đồng bộ qua Supabase khi đã đăng nhập và email nằm trong danh sách members
+      // Bản web: ưu tiên đồng bộ lên GitHub nếu máy này đã nhập mã truy cập
+      const gh = getGhConfig()
+      if (gh) {
+        cloudInfo.mode = 'github'
+        return { coll: githubCollection(gh) as unknown as Coll, legacy: null }
+      }
+      // không thì Supabase khi đã đăng nhập và email nằm trong danh sách members
       const c = sb()
       if (!c || !(await currentSession())) return null
       if (!(await isMember())) {

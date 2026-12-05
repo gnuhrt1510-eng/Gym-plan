@@ -37,6 +37,15 @@ Thêm bài tập / chương trình: `src/data/programs.ts`. Thêm thực phẩm 
 Mỗi lần push, workflow *Deploy web app* build và đưa app lên GitHub Pages.
 Repo → **Settings → Pages → Source: GitHub Actions** (làm một lần).
 
+## Đồng bộ dữ liệu lên GitHub (khuyên dùng)
+
+1. Tạo token: https://github.com/settings/personal-access-tokens/new → Repository access: *Only select repositories* →
+   chọn repo này → Permissions: **Contents: Read and write** → Generate.
+2. Mở app web → **Settings → GitHub sync** → dán token → **Connect**. Làm lại trên mỗi máy.
+
+Dữ liệu lưu thành file JSON trong thư mục `gym-data/` của nhánh `gym-data` (không làm deploy lại web).
+Repo công khai nên ai cũng đọc được các file này. Token chỉ lưu trong trình duyệt của từng máy.
+
 ## Đồng bộ dữ liệu giữa các máy (Supabase, miễn phí)
 
 Bản web lưu dữ liệu lên Supabase khi đăng nhập; chỉ email trong bảng `members` mới đọc/ghi được.
