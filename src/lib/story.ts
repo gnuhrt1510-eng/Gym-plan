@@ -240,7 +240,7 @@ type ClaudeWin = { claude?: { use?: (n: string) => Promise<unknown> } }
 
 /** Chia sẻ (mở bảng chia sẻ → Instagram story) hoặc lưu ảnh */
 export async function shareOrSave(blob: Blob, filename: string): Promise<'shared' | 'saved' | 'cancelled' | 'failed'> {
-  const file = new File([blob], filename, { type: 'image/png' })
+  const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' })
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {

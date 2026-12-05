@@ -4,6 +4,7 @@ import { EXERCISE_MAP, PROGRAMS, PROGRAM_MAP } from '../data/programs'
 import { ACTIVITY_LEVELS, computeTargets, GOAL_LABEL } from '../lib/nutrition'
 import { currentWeight } from '../lib/progression'
 import { DEFAULT_STATE, type Update } from '../lib/store'
+import { shareOrSave } from '../lib/story'
 import type { AppState, Goal, Profile } from '../types'
 import type { Run } from '../lib/run'
 import { cloudInfo, useSyncStatus } from '../lib/cloud'
@@ -44,9 +45,20 @@ export default function SettingsTab({
       .catch(() => setMessage('Couldn’t copy automatically — select the text below and copy it.'))
   }
 
+  /** Tải về 1 file .json chứa toàn bộ dữ liệu (để chuyển máy / đưa cho phiên Claude khác đọc) */
+  const downloadBackup = async () => {
+    const data = { exportedAt: new Date().toISOString(), app: 'gym-plan', ...state, draft: null, runs }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const res = await shareOrSave(blob, `gym-plan-backup-${new Date().toISOString().slice(0, 10)}.json`)
+    setMessage(
+      res === 'saved' ? 'Backup file saved.' : res === 'shared' ? 'Backup file ready — choose where to save it.' : res === 'cancelled' ? '' : 'Couldn’t save the file here. Use “Back up (copy)” instead.',
+    )
+  }
+
   const importText = (txt: string) => {
     try {
-      const { runs: importedRuns, ...data } = JSON.parse(txt) as AppState & { runs?: Run[] }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { runs: importedRuns, exportedAt, app, ...data } = JSON.parse(txt) as AppState & { runs?: Run[]; exportedAt?: string; app?: string }
       if (data.version !== 1 || !Array.isArray(data.logs)) throw new Error('bad')
       replace({ ...DEFAULT_STATE, ...data })
       if (Array.isArray(importedRuns)) {
@@ -183,6 +195,9 @@ export default function SettingsTab({
         <h2>Data</h2>
         <p className="muted small">Back up your data to move devices or avoid losing it.</p>
         <div className="row gap wrap">
+          <button className="btn primary" onClick={() => void downloadBackup()}>
+            Download backup file
+          </button>
           <button className="btn" onClick={exportData}>
             Back up (copy)
           </button>
