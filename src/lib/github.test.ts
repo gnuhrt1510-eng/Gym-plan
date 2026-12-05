@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decodeB64, encodeB64, githubCollection } from './github'
+import { connectGithub, decodeB64, encodeB64, githubCollection } from './github'
 
 /** GitHub giả: thư mục gym-data/ trong bộ nhớ, sha đổi mỗi lần ghi */
 function fakeGithub() {
@@ -53,5 +53,24 @@ describe('GitHub sync', () => {
     expect(list.docs.map((d) => [d.id, d.data()])).toEqual([['app.core', { heightCm: 182 }]])
     await a.doc('app.core').delete()
     expect(files.size).toBe(0)
+  })
+})
+
+describe('connectGithub errors', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('rejects a token with invalid characters before calling the network', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const err = await connectGithub({ token: 'github_pat_ab cd', repo: 'o/r', branch: 'gym-data' })
+    expect(err).toMatch(/invalid characters/)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('names the network problem when fetch throws', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    const err = await connectGithub({ token: 'github_pat_abcd', repo: 'o/r', branch: 'gym-data' })
+    expect(err).toMatch(/api\.github\.com/)
+    expect(err).toMatch(/Failed to fetch/)
   })
 })

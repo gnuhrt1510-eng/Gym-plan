@@ -65,6 +65,8 @@ export function decodeB64(b64: string): string {
 
 /** Kiểm tra mã + quyền ghi, tạo nhánh dữ liệu nếu chưa có. Trả về thông báo lỗi hoặc null. */
 export async function connectGithub(cfg: GhConfig): Promise<string | null> {
+  // Ký tự lạ (dấu cách giữa chuỗi, chữ có dấu do bộ gõ, xuống dòng…) làm fetch ném lỗi trước khi gửi đi.
+  if (!/^[\x21-\x7e]+$/.test(cfg.token)) return 'The token has invalid characters (spaces, accents or line breaks). Copy it again from GitHub and paste it as-is.'
   try {
     const repoRes = await api(cfg, `/repos/${cfg.repo}`)
     if (repoRes.status === 401) return 'The token is invalid or expired.'
@@ -81,8 +83,9 @@ export async function connectGithub(cfg: GhConfig): Promise<string | null> {
       if (!created.ok) return `Couldn’t create the “${cfg.branch}” branch (error ${created.status}). Check the token has Contents: Read and write.`
     } else if (!branchRes.ok) return `GitHub error ${branchRes.status}.`
     return null
-  } catch {
-    return 'Couldn’t reach GitHub. Check your connection.'
+  } catch (e) {
+    const detail = e instanceof Error && e.message ? ` (${e.message})` : ''
+    return `Couldn’t reach api.github.com. Check your connection, VPN or ad blocker.${detail}`
   }
 }
 
